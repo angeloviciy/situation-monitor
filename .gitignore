@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Environment
+.env
+server/.env
+
+# Database
+server/*.db
+server/*.db-journal
+
+# OS files
+.DS_Store

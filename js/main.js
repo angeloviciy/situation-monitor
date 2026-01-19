@@ -8,6 +8,11 @@ import {
     renderFeedsView, filterItems, loadPanelOrder, savePanelOrder,
     loadPanelSizes, savePanelSizes, importPresetFeeds, getFeed
 } from './feeds.js';
+import {
+    sendResearch, triggerDeepResearch, setContextItem, clearContext,
+    newThread, renderContextCard, loadThreads, setResearchMode,
+    getCurrentMode, isCurrentlyStreaming
+} from './research.js';
 
 // ============================================
 // App State
@@ -398,7 +403,7 @@ export function resetAllData() {
 }
 
 // ============================================
-// Research Panel (Stub UI)
+// Research Panel
 // ============================================
 
 export function toggleResearchFullscreen() {
@@ -407,17 +412,7 @@ export function toggleResearchFullscreen() {
 }
 
 export function newResearchThread() {
-    // Clear messages and context
-    document.getElementById('researchMessages').innerHTML = `
-        <div class="research-message assistant">
-            <div class="research-message-content">
-                <p>Welcome to Research mode. This is where you'll be able to dive deep on topics from your feeds.</p>
-                <p class="research-hint">Click "Research This" on any feed item to start investigating, or ask a question below.</p>
-            </div>
-        </div>
-    `;
-    document.getElementById('researchContext').innerHTML = '';
-    document.getElementById('researchContext').classList.remove('has-context');
+    newThread();
     document.getElementById('researchInput').value = '';
     updateCharCount();
 }
@@ -431,43 +426,20 @@ export function sendResearchQuery() {
     const input = document.getElementById('researchInput');
     const query = input.value.trim();
 
-    if (!query) return;
+    if (!query || isCurrentlyStreaming()) return;
 
-    // Add user message
-    const messagesEl = document.getElementById('researchMessages');
-    messagesEl.innerHTML += `
-        <div class="research-message user">
-            <div class="research-message-content">${escapeHtml(query)}</div>
-        </div>
-    `;
-
-    // Add stub response
-    messagesEl.innerHTML += `
-        <div class="research-message assistant">
-            <div class="research-message-content">
-                <p class="research-stub-notice">Research functionality coming soon. This is a UI preview.</p>
-                <p>Your query: "${escapeHtml(query)}"</p>
-            </div>
-        </div>
-    `;
-
-    // Clear input and scroll
+    // Clear input and send
     input.value = '';
     updateCharCount();
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    sendResearch(query);
 }
 
 export function openResearchWithContext(item) {
-    const contextEl = document.getElementById('researchContext');
-    contextEl.innerHTML = `
-        <div class="research-context-card">
-            <div class="research-context-source">${escapeHtml(item.source || 'Unknown')}</div>
-            <div class="research-context-title">${escapeHtml(item.title || 'Untitled')}</div>
-            ${item.link ? `<a class="research-context-link" href="${escapeHtml(item.link)}" target="_blank">Open original ^</a>` : ''}
-            <button class="research-context-close" onclick="window.clearResearchContext()">&times;</button>
-        </div>
-    `;
-    contextEl.classList.add('has-context');
+    // Set context in research module
+    setContextItem(item);
+
+    // Render context card with Tell Me More button
+    renderContextCard(item);
 
     // Switch to research mode
     setMode('research');
@@ -477,6 +449,7 @@ export function openResearchWithContext(item) {
 }
 
 export function clearResearchContext() {
+    clearContext();
     const contextEl = document.getElementById('researchContext');
     contextEl.innerHTML = '';
     contextEl.classList.remove('has-context');

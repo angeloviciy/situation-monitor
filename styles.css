@@ -1460,10 +1460,278 @@ body {
     opacity: 0.9;
 }
 
+.research-send-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .key-hint {
     font-size: 0.55rem;
     opacity: 0.7;
     margin-left: 0.25rem;
+}
+
+/* ============================================
+   Research Mode Selector
+   ============================================ */
+
+.research-mode-selector {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    margin: 0.5rem 1rem;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.research-mode-btn {
+    flex: 1;
+    background: var(--surface);
+    border: none;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 0.65rem;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.research-mode-btn:hover {
+    background: rgba(255, 170, 0, 0.05);
+}
+
+.research-mode-btn.active {
+    background: rgba(255, 170, 0, 0.15);
+    color: var(--yellow);
+}
+
+/* ============================================
+   Tell Me More Button
+   ============================================ */
+
+.research-tell-more-btn {
+    background: var(--yellow);
+    color: var(--bg);
+    border: none;
+    padding: 0.5rem 1rem;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 0.65rem;
+    cursor: pointer;
+    margin-top: 0.75rem;
+    border-radius: 4px;
+    transition: opacity 0.2s;
+}
+
+.research-tell-more-btn:hover {
+    opacity: 0.9;
+}
+
+/* ============================================
+   Streaming Indicator
+   ============================================ */
+
+.research-streaming {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--yellow);
+    font-size: 0.7rem;
+}
+
+.research-streaming::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--yellow);
+    border-radius: 50%;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ============================================
+   Research Error
+   ============================================ */
+
+.research-error {
+    color: var(--red);
+    padding: 0.5rem;
+    background: rgba(255, 85, 85, 0.1);
+    border-left: 2px solid var(--red);
+    font-size: 0.7rem;
+}
+
+/* ============================================
+   BLUF Memo Styling
+   ============================================ */
+
+.research-message-content h1,
+.research-message-content h2,
+.research-message-content h3 {
+    color: var(--yellow);
+    margin: 1rem 0 0.5rem 0;
+    font-weight: 600;
+}
+
+.research-message-content h1 {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.research-message-content h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.25rem;
+}
+
+.research-message-content h3 {
+    font-size: 0.75rem;
+}
+
+.research-message-content hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1rem 0;
+}
+
+.research-message-content strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.research-message-content em {
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.research-message-content li {
+    margin: 0.25rem 0;
+    padding-left: 0.5rem;
+    list-style-position: inside;
+}
+
+.research-message-content a {
+    color: var(--blue);
+    text-decoration: none;
+}
+
+.research-message-content a:hover {
+    text-decoration: underline;
+}
+
+.research-message-content p {
+    margin: 0.5rem 0;
+    line-height: 1.5;
+}
+
+/* Classification header styling */
+.research-message-content p:first-child {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+/* ============================================
+   Thread List Sidebar
+   ============================================ */
+
+.research-threads-sidebar {
+    display: none;
+    width: 200px;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    overflow-y: auto;
+}
+
+.research-panel.fullscreen .research-threads-sidebar {
+    display: block;
+}
+
+.threads-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-dim);
+}
+
+.threads-header button {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.thread-item {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+}
+
+.thread-item:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.thread-item.active {
+    background: rgba(255, 170, 0, 0.1);
+    border-left: 2px solid var(--yellow);
+}
+
+.thread-title {
+    font-size: 0.65rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 0.25rem;
+}
+
+.thread-meta {
+    font-size: 0.55rem;
+    color: var(--text-dim);
+}
+
+.thread-delete {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.8rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.thread-item:hover .thread-delete {
+    opacity: 1;
+}
+
+.threads-empty {
+    padding: 1rem;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-align: center;
 }
 
 /* ============================================
