@@ -1,197 +1,811 @@
-// main.js - Application entry point
+// main.js - Application entry point for feed-based system
 
-// Import all modules
-import { FEEDS } from './constants.js';
 import { setStatus } from './utils.js';
+import { fetchFeed } from './data.js';
+import { FEED_COLORS, SOURCE_PRESETS } from './presets.js';
 import {
-    fetchCategory, fetchMarkets, fetchSectors, fetchCommodities,
-    fetchEarthquakes, fetchWhaleTransactions,
-    fetchGovContracts, fetchAINews, fetchFedBalance, fetchPolymarket,
-    fetchLayoffs, fetchSituationNews, fetchIntelFeed
-} from './data.js';
-import { renderGlobalMap } from './map.js';
-import {
-    isPanelEnabled, togglePanel, toggleSettings, applyPanelSettings,
-    initPanels, resetPanelOrder
-} from './panels.js';
-import {
-    renderNews, renderMarkets, renderHeatmap, renderCommodities,
-    renderPolymarket, renderWhaleWatch,
-    renderMainCharacter, renderGovContracts, renderAINews,
-    renderMoneyPrinter, renderIntelFeed, renderLayoffs, renderSituation
-} from './renderers.js';
-import {
-    analyzeCorrelations, renderCorrelationEngine,
-    analyzeNarratives, renderNarrativeTracker,
-    calculateMainCharacter
-} from './intelligence.js';
-import {
-    renderMonitorsList, openMonitorForm, closeMonitorForm,
-    selectMonitorColor, saveMonitor, editMonitor, deleteMonitor,
-    renderMonitorsPanel
-} from './monitors.js';
+    loadFeeds, saveFeeds, createFeed, updateFeed, deleteFeed,
+    renderFeedsView, filterItems, loadPanelOrder, savePanelOrder,
+    loadPanelSizes, savePanelSizes, importPresetFeeds, getFeed
+} from './feeds.js';
 
-// Expose functions to window for onclick handlers
-window.togglePanel = (id) => togglePanel(id, refreshAll);
-window.toggleSettings = () => toggleSettings(renderMonitorsList);
-window.resetPanelOrder = resetPanelOrder;
-window.openMonitorForm = openMonitorForm;
-window.closeMonitorForm = closeMonitorForm;
-window.selectMonitorColor = selectMonitorColor;
-window.saveMonitor = () => saveMonitor(refreshAll);
-window.editMonitor = editMonitor;
-window.deleteMonitor = (id) => deleteMonitor(id, refreshAll);
+// ============================================
+// App State
+// ============================================
 
-// Staged refresh - loads critical data first for faster perceived startup
-async function refreshAll() {
-    console.log('refreshAll started');
-    const btn = document.getElementById('refreshBtn');
-    if (btn) btn.disabled = true;
-    setStatus('Loading critical...', true);
+let currentMode = 'feeds'; // 'feeds' or 'research'
+let feedsData = {}; // { feedId: items[] }
+let selectedSources = []; // For feed form
+let refreshInterval = null;
 
-    let allNews = [];
-    let politics = [], tech = [], finance = [], markets = [], sectors = [];
-    let gov = [], commodities = [], polymarket = [], fedBalance = { value: 0, change: 0, changePercent: 0, percentOfMax: 0 }, earthquakes = [];
+// ============================================
+// Mode Switching
+// ============================================
 
-    // STAGE 1: Critical data (news + markets) - loads first
-    try {
-        const stage1Promise = Promise.allSettled([
-            isPanelEnabled('politics') ? fetchCategory(FEEDS.politics) : Promise.resolve([]),
-            isPanelEnabled('tech') ? fetchCategory(FEEDS.tech) : Promise.resolve([]),
-            isPanelEnabled('finance') ? fetchCategory(FEEDS.finance) : Promise.resolve([]),
-            isPanelEnabled('markets') ? fetchMarkets() : Promise.resolve([]),
-            isPanelEnabled('heatmap') ? fetchSectors() : Promise.resolve([])
-        ]);
+export function setMode(mode) {
+    currentMode = mode;
 
-        const results = await stage1Promise;
-        politics = results[0].status === 'fulfilled' ? results[0].value : [];
-        tech = results[1].status === 'fulfilled' ? results[1].value : [];
-        finance = results[2].status === 'fulfilled' ? results[2].value : [];
-        markets = results[3].status === 'fulfilled' ? results[3].value : [];
-        sectors = results[4].status === 'fulfilled' ? results[4].value : [];
-    } catch (e) {
-        console.error('Stage 1 error:', e);
+    // Update tab UI
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.mode === mode);
+    });
+
+    // Toggle views
+    const feedsView = document.getElementById('feedsView');
+    const researchPanel = document.getElementById('researchPanel');
+
+    if (mode === 'feeds') {
+        feedsView.style.display = 'block';
+        researchPanel.classList.remove('open', 'fullscreen');
+    } else {
+        feedsView.style.display = 'none';
+        researchPanel.classList.add('open', 'fullscreen');
     }
 
-    // Render Stage 1 immediately
-    if (isPanelEnabled('politics')) renderNews(politics, 'politicsPanel', 'politicsCount');
-    if (isPanelEnabled('tech')) renderNews(tech, 'techPanel', 'techCount');
-    if (isPanelEnabled('finance')) renderNews(finance, 'financePanel', 'financeCount');
-    if (isPanelEnabled('markets')) renderMarkets(markets);
-    if (isPanelEnabled('heatmap')) renderHeatmap(sectors);
+    localStorage.setItem('appMode', mode);
+}
 
-    allNews = [...politics, ...tech, ...finance];
-    setStatus('Loading more...', true);
+// ============================================
+// Settings Modal
+// ============================================
 
-    // STAGE 2: Secondary data
-    try {
-        const stage2Promise = Promise.allSettled([
-            isPanelEnabled('gov') ? fetchCategory(FEEDS.gov) : Promise.resolve([]),
-            isPanelEnabled('commodities') ? fetchCommodities() : Promise.resolve([]),
-            isPanelEnabled('polymarket') ? fetchPolymarket() : Promise.resolve([]),
-            isPanelEnabled('printer') ? fetchFedBalance() : Promise.resolve({ value: 0, change: 0, changePercent: 0, percentOfMax: 0 }),
-            isPanelEnabled('map') ? fetchEarthquakes() : Promise.resolve([])
-        ]);
+export function toggleSettings() {
+    const modal = document.getElementById('settingsModal');
+    modal.classList.toggle('open');
 
-        const results = await stage2Promise;
-        gov = results[0].status === 'fulfilled' ? results[0].value : [];
-        commodities = results[1].status === 'fulfilled' ? results[1].value : [];
-        polymarket = results[2].status === 'fulfilled' ? results[2].value : [];
-        fedBalance = results[3].status === 'fulfilled' ? results[3].value : { value: 0, change: 0, changePercent: 0, percentOfMax: 0 };
-        earthquakes = results[4].status === 'fulfilled' ? results[4].value : [];
-    } catch (e) {
-        console.error('Stage 2 error:', e);
+    if (modal.classList.contains('open')) {
+        renderFeedsList();
+    }
+}
+
+function renderFeedsList() {
+    const container = document.getElementById('feedsList');
+    const feeds = loadFeeds();
+
+    if (feeds.length === 0) {
+        container.innerHTML = '<div class="feeds-list-empty">No feeds yet</div>';
+        return;
     }
 
-    if (isPanelEnabled('gov')) {
-        renderNews(gov, 'govPanel', 'govCount');
-        allNews = [...allNews, ...gov];
-    }
-    if (isPanelEnabled('commodities')) renderCommodities(commodities);
-    if (isPanelEnabled('polymarket')) renderPolymarket(polymarket);
-    if (isPanelEnabled('printer')) renderMoneyPrinter(fedBalance);
+    container.innerHTML = feeds.map(feed => `
+        <div class="feeds-list-item" data-feed-id="${feed.id}">
+            <div class="feeds-list-item-left">
+                <div class="feeds-list-color" style="background: ${feed.color}"></div>
+                <span class="feeds-list-name">${escapeHtml(feed.name)}</span>
+                ${feed.isSystemFeed ? '<span class="feeds-list-badge">SYSTEM</span>' : ''}
+            </div>
+            <div class="feeds-list-item-right">
+                <button class="feeds-list-edit" onclick="window.editFeed('${feed.id}')" title="Edit">&#9998;</button>
+                ${!feed.isSystemFeed ? `<button class="feeds-list-delete" onclick="window.confirmDeleteFeed('${feed.id}')" title="Delete">&times;</button>` : ''}
+            </div>
+        </div>
+    `).join('');
+}
 
-    // Render map
-    if (isPanelEnabled('map')) {
-        try {
-            await renderGlobalMap();
-        } catch (mapError) {
-            console.error('Map render error:', mapError);
+// ============================================
+// Feed Form
+// ============================================
+
+export function openFeedForm(feedId = null) {
+    const overlay = document.getElementById('feedFormOverlay');
+    const titleEl = document.getElementById('feedFormTitle');
+    const saveBtn = document.querySelector('.feed-form-save');
+    const editIdEl = document.getElementById('feedEditId');
+
+    // Reset form
+    selectedSources = [];
+    document.getElementById('feedName').value = '';
+    document.getElementById('feedIncludeKeywords').value = '';
+    document.getElementById('feedExcludeKeywords').value = '';
+    document.getElementById('feedRefreshInterval').value = '5';
+    document.getElementById('feedDensity').value = 'normal';
+    document.getElementById('feedMaxAge').value = '0';
+    document.getElementById('feedMaxItems').value = '50';
+
+    // Reset preset buttons
+    document.querySelectorAll('.source-preset').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+
+    // Render colors
+    renderColorPicker();
+
+    if (feedId) {
+        // Edit mode
+        const feed = getFeed(feedId);
+        if (!feed) return;
+
+        titleEl.textContent = 'Edit Feed';
+        saveBtn.textContent = 'Save Changes';
+        editIdEl.value = feedId;
+
+        // Populate form
+        document.getElementById('feedName').value = feed.name;
+        document.getElementById('feedIncludeKeywords').value = feed.filters.includeKeywords.join(', ');
+        document.getElementById('feedExcludeKeywords').value = feed.filters.excludeKeywords.join(', ');
+        document.getElementById('feedRefreshInterval').value = feed.display.refreshInterval;
+        document.getElementById('feedDensity').value = feed.display.density;
+        document.getElementById('feedMaxAge').value = feed.filters.maxAge;
+        document.getElementById('feedMaxItems').value = feed.display.maxItems;
+
+        // Set selected color
+        selectFeedColor(feed.color);
+
+        // Load sources
+        selectedSources = [...feed.sources];
+    } else {
+        // Create mode
+        titleEl.textContent = 'Create Feed';
+        saveBtn.textContent = 'Create Feed';
+        editIdEl.value = '';
+        selectFeedColor(FEED_COLORS[0]);
+    }
+
+    renderSelectedSources();
+    overlay.classList.add('open');
+}
+
+export function closeFeedForm() {
+    document.getElementById('feedFormOverlay').classList.remove('open');
+    selectedSources = [];
+}
+
+function renderColorPicker() {
+    const container = document.getElementById('feedColors');
+    container.innerHTML = FEED_COLORS.map(color => `
+        <div class="feed-color-swatch"
+             style="background: ${color}"
+             data-color="${color}"
+             onclick="window.selectFeedColor('${color}')">
+        </div>
+    `).join('');
+}
+
+export function selectFeedColor(color) {
+    document.querySelectorAll('.feed-color-swatch').forEach(swatch => {
+        swatch.classList.toggle('selected', swatch.dataset.color === color);
+    });
+}
+
+function getSelectedColor() {
+    const selected = document.querySelector('.feed-color-swatch.selected');
+    return selected ? selected.dataset.color : FEED_COLORS[0];
+}
+
+export function toggleSourcePreset(presetKey, btn) {
+    const preset = SOURCE_PRESETS[presetKey];
+    if (!preset) return;
+
+    const isSelected = btn.classList.contains('selected');
+
+    if (isSelected) {
+        // Remove sources from this preset
+        btn.classList.remove('selected');
+        selectedSources = selectedSources.filter(s => {
+            return !preset.some(p => p.url === s.url);
+        });
+    } else {
+        // Add sources from this preset
+        btn.classList.add('selected');
+        preset.forEach(source => {
+            if (!selectedSources.some(s => s.url === source.url)) {
+                selectedSources.push({
+                    type: 'rss',
+                    name: source.name,
+                    url: source.url,
+                    enabled: true
+                });
+            }
+        });
+    }
+
+    renderSelectedSources();
+}
+
+function renderSelectedSources() {
+    const container = document.getElementById('feedSources');
+
+    if (selectedSources.length === 0) {
+        container.innerHTML = '<div class="feed-sources-empty">Select presets or add custom RSS feeds</div>';
+        return;
+    }
+
+    container.innerHTML = selectedSources.map((source, index) => `
+        <div class="feed-source-item">
+            <span class="feed-source-name">${escapeHtml(source.name)}</span>
+            <div class="feed-source-controls">
+                <div class="feed-source-toggle ${source.enabled ? 'on' : ''}"
+                     onclick="window.toggleSourceEnabled(${index})"></div>
+                <button class="feed-source-remove" onclick="window.removeSource(${index})">&times;</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+export function toggleSourceEnabled(index) {
+    if (selectedSources[index]) {
+        selectedSources[index].enabled = !selectedSources[index].enabled;
+        renderSelectedSources();
+    }
+}
+
+export function removeSource(index) {
+    selectedSources.splice(index, 1);
+    renderSelectedSources();
+
+    // Update preset button states
+    document.querySelectorAll('.source-preset').forEach(btn => {
+        const presetKey = btn.dataset.preset;
+        const preset = SOURCE_PRESETS[presetKey];
+        if (preset) {
+            const allInSelected = preset.every(p => selectedSources.some(s => s.url === p.url));
+            btn.classList.toggle('selected', allInSelected);
+        }
+    });
+}
+
+// Custom RSS Modal
+export function addCustomSource() {
+    document.getElementById('customRssOverlay').classList.add('open');
+    document.getElementById('customRssName').value = '';
+    document.getElementById('customRssUrl').value = '';
+}
+
+export function closeCustomRssForm() {
+    document.getElementById('customRssOverlay').classList.remove('open');
+}
+
+export function saveCustomRss() {
+    const name = document.getElementById('customRssName').value.trim();
+    const url = document.getElementById('customRssUrl').value.trim();
+
+    if (!name || !url) {
+        alert('Please enter both name and URL');
+        return;
+    }
+
+    if (!url.startsWith('http')) {
+        alert('Please enter a valid URL starting with http:// or https://');
+        return;
+    }
+
+    selectedSources.push({
+        type: 'rss',
+        name,
+        url,
+        enabled: true
+    });
+
+    renderSelectedSources();
+    closeCustomRssForm();
+}
+
+export function saveFeedFromForm() {
+    const editId = document.getElementById('feedEditId').value;
+    const name = document.getElementById('feedName').value.trim();
+
+    if (!name) {
+        alert('Please enter a feed name');
+        return;
+    }
+
+    if (selectedSources.length === 0) {
+        alert('Please add at least one source');
+        return;
+    }
+
+    const feedData = {
+        name,
+        color: getSelectedColor(),
+        sources: selectedSources,
+        includeKeywords: parseKeywords(document.getElementById('feedIncludeKeywords').value),
+        excludeKeywords: parseKeywords(document.getElementById('feedExcludeKeywords').value),
+        refreshInterval: parseInt(document.getElementById('feedRefreshInterval').value) || 5,
+        density: document.getElementById('feedDensity').value || 'normal',
+        maxAge: parseInt(document.getElementById('feedMaxAge').value) || 0,
+        maxItems: parseInt(document.getElementById('feedMaxItems').value) || 50
+    };
+
+    if (editId) {
+        updateFeed(editId, {
+            name: feedData.name,
+            color: feedData.color,
+            sources: feedData.sources,
+            filters: {
+                includeKeywords: feedData.includeKeywords,
+                excludeKeywords: feedData.excludeKeywords,
+                maxAge: feedData.maxAge
+            },
+            display: {
+                refreshInterval: feedData.refreshInterval,
+                density: feedData.density,
+                maxItems: feedData.maxItems
+            }
+        });
+    } else {
+        createFeed(feedData);
+    }
+
+    closeFeedForm();
+    refreshAll();
+}
+
+function parseKeywords(str) {
+    if (!str) return [];
+    return str.split(',').map(k => k.trim().toLowerCase()).filter(k => k);
+}
+
+export function editFeed(feedId) {
+    toggleSettings();
+    openFeedForm(feedId);
+}
+
+export function confirmDeleteFeed(feedId) {
+    const feed = getFeed(feedId);
+    if (!feed) return;
+
+    if (confirm(`Delete feed "${feed.name}"? This cannot be undone.`)) {
+        deleteFeed(feedId);
+        renderFeedsList();
+        refreshAll();
+    }
+}
+
+// ============================================
+// Preferences
+// ============================================
+
+export function togglePreference(key, toggleEl) {
+    const isOn = toggleEl.classList.contains('on');
+    toggleEl.classList.toggle('on', !isOn);
+
+    const prefs = loadPreferences();
+    prefs[key] = !isOn;
+    savePreferences(prefs);
+
+    // Apply preference changes
+    if (key === 'autoRefresh') {
+        if (!isOn) {
+            startAutoRefresh();
+        } else {
+            stopAutoRefresh();
         }
     }
+}
 
-    if (isPanelEnabled('mainchar')) {
-        try {
-            const mainCharRankings = calculateMainCharacter(allNews);
-            renderMainCharacter(mainCharRankings);
-        } catch (e) { console.error('mainchar error:', e); }
-    }
-
-    if (isPanelEnabled('correlation')) {
-        try {
-            const correlations = analyzeCorrelations(allNews);
-            renderCorrelationEngine(correlations);
-        } catch (e) { console.error('correlation error:', e); }
-    }
-
-    if (isPanelEnabled('narrative')) {
-        try {
-            const narratives = analyzeNarratives(allNews);
-            renderNarrativeTracker(narratives);
-        } catch (e) { console.error('narrative error:', e); }
-    }
-
-    setStatus('Loading extras...', true);
-
-    // STAGE 3: Extra data - lowest priority
-    let whales = [], contracts = [], aiNews = [], layoffs = [], venezuelaNews = [], greenlandNews = [], intelFeed = [];
+function loadPreferences() {
     try {
-        const stage3Promise = Promise.allSettled([
-            isPanelEnabled('whales') ? fetchWhaleTransactions() : Promise.resolve([]),
-            isPanelEnabled('contracts') ? fetchGovContracts() : Promise.resolve([]),
-            isPanelEnabled('ai') ? fetchAINews() : Promise.resolve([]),
-            isPanelEnabled('layoffs') ? fetchLayoffs() : Promise.resolve([]),
-            isPanelEnabled('venezuela') ? fetchSituationNews('venezuela maduro caracas crisis') : Promise.resolve([]),
-            isPanelEnabled('greenland') ? fetchSituationNews('greenland denmark trump arctic') : Promise.resolve([]),
-            isPanelEnabled('intel') ? fetchIntelFeed() : Promise.resolve([])
-        ]);
-
-        const results = await stage3Promise;
-        whales = results[0].status === 'fulfilled' ? results[0].value : [];
-        contracts = results[1].status === 'fulfilled' ? results[1].value : [];
-        aiNews = results[2].status === 'fulfilled' ? results[2].value : [];
-        layoffs = results[3].status === 'fulfilled' ? results[3].value : [];
-        venezuelaNews = results[4].status === 'fulfilled' ? results[4].value : [];
-        greenlandNews = results[5].status === 'fulfilled' ? results[5].value : [];
-        intelFeed = results[6].status === 'fulfilled' ? results[6].value : [];
+        const data = localStorage.getItem('situationMonitorPrefs');
+        return data ? JSON.parse(data) : { autoRefresh: true };
     } catch (e) {
-        console.error('Stage 3 error:', e);
+        return { autoRefresh: true };
     }
+}
 
-    if (isPanelEnabled('whales')) renderWhaleWatch(whales);
-    if (isPanelEnabled('contracts')) renderGovContracts(contracts);
-    if (isPanelEnabled('ai')) renderAINews(aiNews);
-    if (isPanelEnabled('layoffs')) renderLayoffs(layoffs);
-    if (isPanelEnabled('intel')) renderIntelFeed(intelFeed);
-    if (isPanelEnabled('venezuela')) {
-        renderSituation('venezuelaPanel', 'venezuelaStatus', venezuelaNews, {
-            title: 'Venezuela Crisis',
-            subtitle: 'Political instability & humanitarian situation',
-            criticalKeywords: ['invasion', 'military', 'coup', 'violence', 'sanctions', 'arrested']
-        });
-    }
-    if (isPanelEnabled('greenland')) {
-        renderSituation('greenlandPanel', 'greenlandStatus', greenlandNews, {
-            title: 'Greenland Dispute',
-            subtitle: 'US-Denmark tensions over Arctic territory',
-            criticalKeywords: ['purchase', 'trump', 'military', 'takeover', 'independence', 'referendum']
-        });
-    }
+function savePreferences(prefs) {
+    localStorage.setItem('situationMonitorPrefs', JSON.stringify(prefs));
+}
 
-    // Render My Monitors panel with all news
-    if (isPanelEnabled('monitors')) {
-        renderMonitorsPanel(allNews);
+export function resetAllData() {
+    if (confirm('This will delete all your feeds, settings, and preferences. Continue?')) {
+        localStorage.removeItem('situationMonitorFeeds');
+        localStorage.removeItem('feedPanelOrder');
+        localStorage.removeItem('feedPanelSizes');
+        localStorage.removeItem('situationMonitorPrefs');
+        localStorage.removeItem('appMode');
+        location.reload();
     }
+}
+
+// ============================================
+// Research Panel (Stub UI)
+// ============================================
+
+export function toggleResearchFullscreen() {
+    const panel = document.getElementById('researchPanel');
+    panel.classList.toggle('fullscreen');
+}
+
+export function newResearchThread() {
+    // Clear messages and context
+    document.getElementById('researchMessages').innerHTML = `
+        <div class="research-message assistant">
+            <div class="research-message-content">
+                <p>Welcome to Research mode. This is where you'll be able to dive deep on topics from your feeds.</p>
+                <p class="research-hint">Click "Research This" on any feed item to start investigating, or ask a question below.</p>
+            </div>
+        </div>
+    `;
+    document.getElementById('researchContext').innerHTML = '';
+    document.getElementById('researchContext').classList.remove('has-context');
+    document.getElementById('researchInput').value = '';
+    updateCharCount();
+}
+
+export function toggleArtifacts() {
+    const artifacts = document.getElementById('researchArtifacts');
+    artifacts.classList.toggle('expanded');
+}
+
+export function sendResearchQuery() {
+    const input = document.getElementById('researchInput');
+    const query = input.value.trim();
+
+    if (!query) return;
+
+    // Add user message
+    const messagesEl = document.getElementById('researchMessages');
+    messagesEl.innerHTML += `
+        <div class="research-message user">
+            <div class="research-message-content">${escapeHtml(query)}</div>
+        </div>
+    `;
+
+    // Add stub response
+    messagesEl.innerHTML += `
+        <div class="research-message assistant">
+            <div class="research-message-content">
+                <p class="research-stub-notice">Research functionality coming soon. This is a UI preview.</p>
+                <p>Your query: "${escapeHtml(query)}"</p>
+            </div>
+        </div>
+    `;
+
+    // Clear input and scroll
+    input.value = '';
+    updateCharCount();
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+export function openResearchWithContext(item) {
+    const contextEl = document.getElementById('researchContext');
+    contextEl.innerHTML = `
+        <div class="research-context-card">
+            <div class="research-context-source">${escapeHtml(item.source || 'Unknown')}</div>
+            <div class="research-context-title">${escapeHtml(item.title || 'Untitled')}</div>
+            ${item.link ? `<a class="research-context-link" href="${escapeHtml(item.link)}" target="_blank">Open original ^</a>` : ''}
+            <button class="research-context-close" onclick="window.clearResearchContext()">&times;</button>
+        </div>
+    `;
+    contextEl.classList.add('has-context');
+
+    // Switch to research mode
+    setMode('research');
+
+    // Focus input
+    document.getElementById('researchInput').focus();
+}
+
+export function clearResearchContext() {
+    const contextEl = document.getElementById('researchContext');
+    contextEl.innerHTML = '';
+    contextEl.classList.remove('has-context');
+}
+
+function updateCharCount() {
+    const input = document.getElementById('researchInput');
+    const countEl = document.getElementById('researchCharCount');
+    if (input && countEl) {
+        countEl.textContent = `${input.value.length}/4000`;
+    }
+}
+
+// ============================================
+// Feed Panel Event Handlers
+// ============================================
+
+function setupFeedPanelEvents() {
+    const container = document.getElementById('feedsContainer');
+
+    // Event delegation for panel actions
+    container.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.dataset.action;
+        const panel = actionBtn.closest('.feed-panel');
+        const feedId = panel?.dataset.feedId;
+        const item = actionBtn.closest('.feed-item');
+
+        switch (action) {
+            case 'refresh':
+                if (feedId) refreshFeed(feedId);
+                break;
+            case 'settings':
+                if (feedId) openFeedForm(feedId);
+                break;
+            case 'collapse':
+                if (panel) panel.classList.toggle('collapsed');
+                break;
+            case 'research':
+                if (item) {
+                    const itemData = {
+                        source: item.querySelector('.feed-item-source')?.textContent || '',
+                        title: item.querySelector('.feed-item-title')?.textContent || '',
+                        link: item.querySelector('.feed-item-title')?.href || ''
+                    };
+                    openResearchWithContext(itemData);
+                }
+                break;
+            case 'bookmark':
+                // TODO: Implement bookmarks
+                console.log('Bookmark clicked');
+                break;
+            case 'mute':
+                // TODO: Implement source muting
+                console.log('Mute clicked');
+                break;
+            case 'share':
+                if (item) {
+                    const link = item.querySelector('.feed-item-title')?.href;
+                    if (link) {
+                        navigator.clipboard.writeText(link);
+                        setStatus('Link copied!');
+                        setTimeout(() => setStatus('Ready'), 2000);
+                    }
+                }
+                break;
+        }
+    });
+}
+
+// ============================================
+// Drag & Drop for Feed Panels
+// ============================================
+
+let draggedPanel = null;
+
+function setupDragAndDrop() {
+    const container = document.getElementById('feedsContainer');
+
+    container.addEventListener('dragstart', (e) => {
+        const panel = e.target.closest('.feed-panel');
+        if (!panel) return;
+
+        draggedPanel = panel;
+        panel.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    });
+
+    container.addEventListener('dragend', (e) => {
+        if (draggedPanel) {
+            draggedPanel.classList.remove('dragging');
+            draggedPanel = null;
+        }
+        document.querySelectorAll('.feed-panel.drag-over').forEach(p => {
+            p.classList.remove('drag-over');
+        });
+    });
+
+    container.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const panel = e.target.closest('.feed-panel');
+        if (panel && draggedPanel && panel !== draggedPanel) {
+            panel.classList.add('drag-over');
+        }
+    });
+
+    container.addEventListener('dragleave', (e) => {
+        const panel = e.target.closest('.feed-panel');
+        if (panel) {
+            panel.classList.remove('drag-over');
+        }
+    });
+
+    container.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const panel = e.target.closest('.feed-panel');
+        if (!panel || !draggedPanel || panel === draggedPanel) return;
+
+        panel.classList.remove('drag-over');
+
+        // Reorder in DOM
+        const panels = [...container.querySelectorAll('.feed-panel')];
+        const draggedIdx = panels.indexOf(draggedPanel);
+        const targetIdx = panels.indexOf(panel);
+
+        if (draggedIdx < targetIdx) {
+            panel.parentNode.insertBefore(draggedPanel, panel.nextSibling);
+        } else {
+            panel.parentNode.insertBefore(draggedPanel, panel);
+        }
+
+        // Save order
+        const newOrder = [...container.querySelectorAll('.feed-panel')].map(p => p.dataset.feedId);
+        savePanelOrder(newOrder);
+    });
+}
+
+// ============================================
+// Panel Resize
+// ============================================
+
+let resizingPanel = null;
+let resizeDirection = null;
+let resizeStart = { x: 0, y: 0, width: 0, height: 0 };
+
+function setupPanelResize() {
+    document.addEventListener('mousedown', (e) => {
+        const handle = e.target.closest('.panel-resize-handle');
+        if (!handle) return;
+
+        const panel = handle.closest('.feed-panel');
+        if (!panel) return;
+
+        e.preventDefault();
+        resizingPanel = panel;
+        resizeDirection = handle.classList.contains('corner') ? 'corner' :
+                         handle.classList.contains('bottom') ? 'bottom' : 'right';
+
+        resizeStart = {
+            x: e.clientX,
+            y: e.clientY,
+            width: panel.offsetWidth,
+            height: panel.offsetHeight
+        };
+
+        panel.classList.add('resizing');
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!resizingPanel) return;
+
+        const deltaX = e.clientX - resizeStart.x;
+        const deltaY = e.clientY - resizeStart.y;
+
+        if (resizeDirection === 'corner' || resizeDirection === 'right') {
+            const newWidth = Math.max(200, resizeStart.width + deltaX);
+            resizingPanel.style.width = newWidth + 'px';
+            resizingPanel.style.minWidth = newWidth + 'px';
+            resizingPanel.style.maxWidth = newWidth + 'px';
+        }
+
+        if (resizeDirection === 'corner' || resizeDirection === 'bottom') {
+            const newHeight = Math.max(150, resizeStart.height + deltaY);
+            resizingPanel.style.minHeight = newHeight + 'px';
+            resizingPanel.style.maxHeight = newHeight + 'px';
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        if (!resizingPanel) return;
+
+        resizingPanel.classList.remove('resizing');
+
+        // Save sizes
+        const sizes = loadPanelSizes();
+        const feedId = resizingPanel.dataset.feedId;
+        sizes[feedId] = {
+            width: resizingPanel.offsetWidth,
+            minHeight: parseInt(resizingPanel.style.minHeight) || null,
+            maxHeight: parseInt(resizingPanel.style.maxHeight) || null
+        };
+        savePanelSizes(sizes);
+
+        resizingPanel = null;
+    });
+}
+
+// ============================================
+// Data Fetching
+// ============================================
+
+async function fetchFeedItems(feed) {
+    const enabledSources = feed.sources.filter(s => s.enabled);
+    if (enabledSources.length === 0) return [];
+
+    const results = await Promise.all(
+        enabledSources.map(source => fetchFeed(source))
+    );
+
+    const items = results.flat();
+
+    // Sort by date
+    items.sort((a, b) => {
+        const dateA = new Date(a.pubDate || 0);
+        const dateB = new Date(b.pubDate || 0);
+        return dateB - dateA;
+    });
+
+    return items;
+}
+
+async function refreshFeed(feedId) {
+    const feed = getFeed(feedId);
+    if (!feed) return;
+
+    const panel = document.querySelector(`[data-feed-id="${feedId}"]`);
+    if (panel) panel.classList.add('loading');
+
+    try {
+        const items = await fetchFeedItems(feed);
+        feedsData[feedId] = items;
+
+        // Re-render just this panel
+        const container = document.getElementById('feedsContainer');
+        const filteredItems = filterItems(items, feed);
+
+        // Update panel content
+        const contentEl = panel?.querySelector('.feed-panel-content');
+        if (contentEl) {
+            contentEl.innerHTML = filteredItems.length === 0
+                ? renderEmptyFeedContent()
+                : filteredItems.map(item => renderFeedItemHtml(item, feed)).join('');
+        }
+
+        // Update count
+        const countEl = panel?.querySelector('.feed-panel-count');
+        if (countEl) countEl.textContent = filteredItems.length;
+    } catch (e) {
+        console.error(`Error refreshing feed ${feedId}:`, e);
+    } finally {
+        if (panel) panel.classList.remove('loading');
+    }
+}
+
+function renderEmptyFeedContent() {
+    return `
+        <div class="feed-empty">
+            <span class="feed-empty-icon">&#9675;</span>
+            <span class="feed-empty-text">No items match your filters</span>
+        </div>
+    `;
+}
+
+function renderFeedItemHtml(item, feed) {
+    const hasAlert = item._score && item._score >= 10;
+    return `
+        <div class="feed-item${hasAlert ? ' alert' : ''}" data-item-id="${item.link || ''}">
+            <div class="feed-item-source">${escapeHtml(item.source || 'Unknown')}</div>
+            <a class="feed-item-title" href="${escapeHtml(item.link || '#')}" target="_blank" rel="noopener">
+                ${escapeHtml(item.title || 'Untitled')}
+            </a>
+            <div class="feed-item-meta">
+                <span class="feed-item-time">${item.pubDate ? timeAgo(new Date(item.pubDate)) : ''}</span>
+                <div class="feed-item-actions">
+                    <button class="item-action research" title="Research This" data-action="research">&gt;</button>
+                    <button class="item-action bookmark" title="Save" data-action="bookmark">*</button>
+                    <button class="item-action mute" title="Mute Source" data-action="mute">x</button>
+                    <button class="item-action share" title="Share" data-action="share">^</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// ============================================
+// Main Refresh
+// ============================================
+
+export async function refreshAll() {
+    const btn = document.getElementById('refreshBtn');
+    if (btn) btn.disabled = true;
+    setStatus('Loading feeds...', true);
+
+    const feeds = loadFeeds();
+    feedsData = {};
+
+    // Fetch all feeds in parallel
+    const fetchPromises = feeds.map(async (feed) => {
+        try {
+            const items = await fetchFeedItems(feed);
+            feedsData[feed.id] = items;
+        } catch (e) {
+            console.error(`Error fetching feed ${feed.name}:`, e);
+            feedsData[feed.id] = [];
+        }
+    });
+
+    await Promise.all(fetchPromises);
+
+    // Render feeds view
+    const container = document.getElementById('feedsContainer');
+    renderFeedsView(feedsData, container);
+
+    // Re-setup event handlers after render
+    setupFeedPanelEvents();
+    setupDragAndDrop();
+    setupPanelResize();
 
     const now = new Date();
     setStatus(`Updated ${now.toLocaleTimeString()}`);
@@ -199,17 +813,110 @@ async function refreshAll() {
     if (btn) btn.disabled = false;
 }
 
-// Expose refreshAll to window
-window.refreshAll = refreshAll;
+function startAutoRefresh() {
+    if (refreshInterval) clearInterval(refreshInterval);
+    refreshInterval = setInterval(refreshAll, 5 * 60 * 1000);
+}
 
-// Initialize application
+function stopAutoRefresh() {
+    if (refreshInterval) {
+        clearInterval(refreshInterval);
+        refreshInterval = null;
+    }
+}
+
+// ============================================
+// Utilities
+// ============================================
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function timeAgo(date) {
+    if (!date || isNaN(date.getTime())) return '';
+
+    const seconds = Math.floor((new Date() - date) / 1000);
+
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+    if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+
+    return date.toLocaleDateString();
+}
+
+// ============================================
+// Expose to Window
+// ============================================
+
+window.setMode = setMode;
+window.toggleSettings = toggleSettings;
+window.openFeedForm = openFeedForm;
+window.closeFeedForm = closeFeedForm;
+window.selectFeedColor = selectFeedColor;
+window.toggleSourcePreset = toggleSourcePreset;
+window.toggleSourceEnabled = toggleSourceEnabled;
+window.removeSource = removeSource;
+window.addCustomSource = addCustomSource;
+window.closeCustomRssForm = closeCustomRssForm;
+window.saveCustomRss = saveCustomRss;
+window.saveFeedFromForm = saveFeedFromForm;
+window.editFeed = editFeed;
+window.confirmDeleteFeed = confirmDeleteFeed;
+window.togglePreference = togglePreference;
+window.resetAllData = resetAllData;
+window.refreshAll = refreshAll;
+window.importPresetFeeds = () => {
+    importPresetFeeds();
+    refreshAll();
+};
+window.toggleResearchFullscreen = toggleResearchFullscreen;
+window.newResearchThread = newResearchThread;
+window.toggleArtifacts = toggleArtifacts;
+window.sendResearchQuery = sendResearchQuery;
+window.clearResearchContext = clearResearchContext;
+
+// ============================================
+// Initialize
+// ============================================
+
 document.addEventListener('DOMContentLoaded', () => {
-    // Initialize panels
-    initPanels(renderMonitorsList);
+    // Setup research input events
+    const researchInput = document.getElementById('researchInput');
+    if (researchInput) {
+        researchInput.addEventListener('input', updateCharCount);
+        researchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                sendResearchQuery();
+            }
+        });
+    }
+
+    // Load saved mode
+    const savedMode = localStorage.getItem('appMode');
+    if (savedMode === 'research') {
+        setMode('research');
+    }
+
+    // Load preferences and apply
+    const prefs = loadPreferences();
+    const autoRefreshToggle = document.querySelector('[data-setting="autoRefresh"]');
+    if (autoRefreshToggle) {
+        autoRefreshToggle.classList.toggle('on', prefs.autoRefresh !== false);
+    }
 
     // Initial data load
     refreshAll();
 
-    // Auto-refresh every 5 minutes
-    setInterval(refreshAll, 5 * 60 * 1000);
+    // Start auto-refresh if enabled
+    if (prefs.autoRefresh !== false) {
+        startAutoRefresh();
+    }
 });

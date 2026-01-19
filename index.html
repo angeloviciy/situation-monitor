@@ -5,390 +5,293 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Situation Monitor</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 </head>
 <body>
     <header class="header">
         <div class="header-left">
             <h1 class="title">Situation Monitor</h1>
+            <nav class="mode-tabs">
+                <button class="mode-tab active" data-mode="feeds" onclick="window.setMode('feeds')">
+                    <span class="mode-tab-icon">&#9673;</span>
+                    <span class="mode-tab-label">Feeds</span>
+                </button>
+                <button class="mode-tab" data-mode="research" onclick="window.setMode('research')">
+                    <span class="mode-tab-icon">&gt;</span>
+                    <span class="mode-tab-label">Research</span>
+                </button>
+            </nav>
             <span class="status" id="status">Ready</span>
         </div>
         <div class="header-right">
-            <button class="refresh-btn monitors-btn" onclick="openMonitorForm()">+ Monitor</button>
-            <button class="settings-btn" onclick="toggleSettings()">Panels</button>
-            <button class="refresh-btn" id="refreshBtn" onclick="refreshAll()">Refresh</button>
+            <button class="header-btn add-feed-btn" onclick="window.openFeedForm()">+ Feed</button>
+            <button class="header-btn settings-btn" onclick="window.toggleSettings()">Settings</button>
+            <button class="header-btn refresh-btn" id="refreshBtn" onclick="window.refreshAll()">Refresh</button>
         </div>
     </header>
 
     <!-- Settings Modal -->
-    <div class="settings-modal" id="settingsModal" onclick="if(event.target === this) toggleSettings()">
+    <div class="settings-modal" id="settingsModal" onclick="if(event.target === this) window.toggleSettings()">
         <div class="settings-content">
-            <div class="settings-title">Panel Settings</div>
+            <div class="settings-title">Settings</div>
+
             <div class="settings-section">
-                <div class="settings-section-title">Toggle Panels</div>
-                <div id="panelToggles"></div>
+                <div class="settings-section-title">Your Feeds</div>
+                <div class="settings-hint">Drag panel headers to reorder. Click to edit.</div>
+                <div class="feeds-list" id="feedsList"></div>
+                <button class="settings-add-feed" onclick="window.openFeedForm(); window.toggleSettings();">
+                    + Create New Feed
+                </button>
             </div>
+
             <div class="settings-section">
-                <div class="settings-section-title">Layout</div>
-                <div class="settings-hint" style="margin-bottom: 0.5rem;">Drag panel headers to reorder</div>
-                <button class="settings-reset" onclick="resetPanelOrder()">Reset Layout</button>
+                <div class="settings-section-title">Preferences</div>
+                <div class="settings-toggle-item">
+                    <label>Auto-refresh feeds</label>
+                    <div class="toggle-switch on" data-setting="autoRefresh" onclick="window.togglePreference('autoRefresh', this)"></div>
+                </div>
             </div>
-            <div class="settings-section monitors-section">
-                <div class="settings-section-title">Custom Monitors</div>
-                <div class="settings-hint" style="margin-bottom: 0.5rem;">Track keywords with optional map locations</div>
-                <div class="monitors-list" id="monitorsList"></div>
-                <button class="add-monitor-btn" onclick="openMonitorForm()">+ Add Monitor</button>
+
+            <div class="settings-section">
+                <div class="settings-section-title">Data</div>
+                <button class="settings-btn-secondary" onclick="window.resetAllData()">
+                    Reset All Data
+                </button>
             </div>
-            <button class="settings-close" onclick="toggleSettings()">Close</button>
+
+            <button class="settings-close" onclick="window.toggleSettings()">Close</button>
         </div>
     </div>
 
-    <!-- Monitor Form Modal -->
-    <div class="monitor-form-overlay" id="monitorFormOverlay" onclick="if(event.target === this) closeMonitorForm()">
-        <div class="monitor-form">
-            <div class="monitor-form-title" id="monitorFormTitle">Add Monitor</div>
-            <input type="hidden" id="monitorEditId">
-            <div class="monitor-form-field">
-                <label class="monitor-form-label">Name</label>
-                <input type="text" class="monitor-form-input" id="monitorName" placeholder="e.g., TSMC Supply Chain">
+    <!-- Feed Form Modal -->
+    <div class="modal-overlay" id="feedFormOverlay" onclick="if(event.target === this) window.closeFeedForm()">
+        <div class="feed-form-modal">
+            <div class="feed-form-header">
+                <h2 class="feed-form-title" id="feedFormTitle">Create Feed</h2>
+                <button class="feed-form-close" onclick="window.closeFeedForm()">&times;</button>
             </div>
-            <div class="monitor-form-field">
-                <label class="monitor-form-label">Keywords</label>
-                <input type="text" class="monitor-form-input" id="monitorKeywords" placeholder="e.g., tsmc, taiwan semiconductor, chip">
-                <div class="monitor-form-hint">Comma-separated. Matches headlines containing any keyword.</div>
-            </div>
-            <div class="monitor-form-field">
-                <label class="monitor-form-label">Color</label>
-                <div class="monitor-form-colors" id="monitorColors"></div>
-            </div>
-            <div class="monitor-form-field">
-                <label class="monitor-form-label">Map Location (Optional)</label>
-                <div class="monitor-form-location">
-                    <input type="text" class="monitor-form-input" id="monitorLat" placeholder="Latitude">
-                    <input type="text" class="monitor-form-input" id="monitorLon" placeholder="Longitude">
+
+            <div class="feed-form-body">
+                <input type="hidden" id="feedEditId">
+
+                <!-- Basic Info -->
+                <div class="feed-form-section">
+                    <div class="feed-form-field">
+                        <label class="feed-form-label">Feed Name *</label>
+                        <input
+                            type="text"
+                            class="feed-form-input"
+                            id="feedName"
+                            placeholder="e.g., AI & Tech Disruption"
+                            maxlength="50"
+                        >
+                    </div>
+
+                    <div class="feed-form-field">
+                        <label class="feed-form-label">Color</label>
+                        <div class="feed-form-colors" id="feedColors"></div>
+                    </div>
                 </div>
-                <div class="monitor-form-hint">Leave blank for keyword-only monitoring. Add coords to show on map.</div>
+
+                <!-- Sources -->
+                <div class="feed-form-section">
+                    <div class="feed-form-section-header">
+                        <span class="feed-form-section-title">Sources</span>
+                        <button class="feed-form-add-source" onclick="window.addCustomSource()">
+                            + Add Custom RSS
+                        </button>
+                    </div>
+
+                    <div class="feed-form-presets">
+                        <button class="source-preset" data-preset="tech" onclick="window.toggleSourcePreset('tech', this)">
+                            Tech / AI
+                        </button>
+                        <button class="source-preset" data-preset="world" onclick="window.toggleSourcePreset('world', this)">
+                            World News
+                        </button>
+                        <button class="source-preset" data-preset="finance" onclick="window.toggleSourcePreset('finance', this)">
+                            Finance
+                        </button>
+                        <button class="source-preset" data-preset="defense" onclick="window.toggleSourcePreset('defense', this)">
+                            Defense / Intel
+                        </button>
+                        <button class="source-preset" data-preset="science" onclick="window.toggleSourcePreset('science', this)">
+                            Science
+                        </button>
+                        <button class="source-preset" data-preset="ai" onclick="window.toggleSourcePreset('ai', this)">
+                            AI Labs
+                        </button>
+                    </div>
+
+                    <div class="feed-form-sources" id="feedSources">
+                        <div class="feed-sources-empty">Select presets or add custom RSS feeds</div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="feed-form-section">
+                    <div class="feed-form-section-title">Filters (Optional)</div>
+
+                    <div class="feed-form-field">
+                        <label class="feed-form-label">Include Keywords</label>
+                        <input
+                            type="text"
+                            class="feed-form-input"
+                            id="feedIncludeKeywords"
+                            placeholder="ai, machine learning, gpt (comma separated)"
+                        >
+                        <span class="feed-form-hint">Show items containing ANY of these</span>
+                    </div>
+
+                    <div class="feed-form-field">
+                        <label class="feed-form-label">Exclude Keywords</label>
+                        <input
+                            type="text"
+                            class="feed-form-input"
+                            id="feedExcludeKeywords"
+                            placeholder="crypto, nft, meme (comma separated)"
+                        >
+                        <span class="feed-form-hint">Hide items containing ANY of these</span>
+                    </div>
+                </div>
+
+                <!-- Advanced Options -->
+                <details class="feed-form-advanced">
+                    <summary>Advanced Options</summary>
+                    <div class="feed-form-section">
+                        <div class="feed-form-field">
+                            <label class="feed-form-label">Refresh Interval</label>
+                            <select class="feed-form-select" id="feedRefreshInterval">
+                                <option value="2">Every 2 minutes</option>
+                                <option value="5" selected>Every 5 minutes</option>
+                                <option value="15">Every 15 minutes</option>
+                                <option value="30">Every 30 minutes</option>
+                            </select>
+                        </div>
+
+                        <div class="feed-form-field">
+                            <label class="feed-form-label">Display Density</label>
+                            <select class="feed-form-select" id="feedDensity">
+                                <option value="compact">Compact</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="expanded">Expanded</option>
+                            </select>
+                        </div>
+
+                        <div class="feed-form-field">
+                            <label class="feed-form-label">Max Age</label>
+                            <select class="feed-form-select" id="feedMaxAge">
+                                <option value="0" selected>No limit</option>
+                                <option value="4">Last 4 hours</option>
+                                <option value="12">Last 12 hours</option>
+                                <option value="24">Last 24 hours</option>
+                                <option value="48">Last 48 hours</option>
+                            </select>
+                        </div>
+
+                        <div class="feed-form-field">
+                            <label class="feed-form-label">Max Items</label>
+                            <select class="feed-form-select" id="feedMaxItems">
+                                <option value="20">20 items</option>
+                                <option value="50" selected>50 items</option>
+                                <option value="100">100 items</option>
+                            </select>
+                        </div>
+                    </div>
+                </details>
             </div>
-            <div class="monitor-form-actions">
-                <button class="monitor-cancel-btn" onclick="closeMonitorForm()">Cancel</button>
-                <button class="monitor-save-btn" onclick="saveMonitor()">Save</button>
+
+            <div class="feed-form-footer">
+                <button class="feed-form-cancel" onclick="window.closeFeedForm()">Cancel</button>
+                <button class="feed-form-save" onclick="window.saveFeedFromForm()">Create Feed</button>
             </div>
         </div>
     </div>
 
-    <main class="dashboard">
-        <!-- Global Intelligence Map -->
-        <section class="panel" data-panel="map" style="grid-column: span 4;">
-            <div class="panel-header">
-                <span class="panel-title">Global Activity Monitor</span>
-                <span class="panel-count" id="mapLegend">
-                    <span style="color: var(--green);">● Low</span>
-                    <span style="color: var(--yellow); margin-left: 0.5rem;">● Elevated</span>
-                    <span style="color: var(--red); margin-left: 0.5rem;">● High</span>
-                </span>
+    <!-- Custom RSS Modal -->
+    <div class="modal-overlay" id="customRssOverlay" onclick="if(event.target === this) window.closeCustomRssForm()">
+        <div class="custom-rss-modal">
+            <div class="feed-form-header">
+                <h2 class="feed-form-title">Add Custom RSS</h2>
+                <button class="feed-form-close" onclick="window.closeCustomRssForm()">&times;</button>
             </div>
-            <div class="panel-content" id="mapPanel" style="max-height: none; height: 550px; overflow: hidden;">
-                <div class="loading-msg">Loading map...</div>
-            </div>
-        </section>
-
-        <!-- Political / World News -->
-        <section class="panel" data-panel="politics">
-            <div class="panel-header">
-                <span class="panel-title">World / Geopolitical</span>
-                <span class="panel-count" id="politicsCount">-</span>
-            </div>
-            <div class="panel-content" id="politicsPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Technology News -->
-        <section class="panel" data-panel="tech">
-            <div class="panel-header">
-                <span class="panel-title">Technology / AI</span>
-                <span class="panel-count" id="techCount">-</span>
-            </div>
-            <div class="panel-content" id="techPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Financial News -->
-        <section class="panel" data-panel="finance">
-            <div class="panel-header">
-                <span class="panel-title">Financial</span>
-                <span class="panel-count" id="financeCount">-</span>
-            </div>
-            <div class="panel-content" id="financePanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Government / Policy -->
-        <section class="panel" data-panel="gov">
-            <div class="panel-header">
-                <span class="panel-title">Government / Policy</span>
-                <span class="panel-count" id="govCount">-</span>
-            </div>
-            <div class="panel-content" id="govPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Sector Heatmap -->
-        <section class="panel" data-panel="heatmap">
-            <div class="panel-header">
-                <span class="panel-title">Sector Heatmap</span>
-            </div>
-            <div class="panel-content" id="heatmapPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Markets -->
-        <section class="panel wide" data-panel="markets">
-            <div class="panel-header">
-                <span class="panel-title">Markets</span>
-                <span class="panel-count" id="marketsCount">-</span>
-            </div>
-            <div class="panel-content" id="marketsPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Commodities -->
-        <section class="panel" data-panel="commodities">
-            <div class="panel-header">
-                <span class="panel-title">Commodities / VIX</span>
-            </div>
-            <div class="panel-content" id="commoditiesPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Polymarket -->
-        <section class="panel wide" data-panel="polymarket">
-            <div class="panel-header">
-                <span class="panel-title">Polymarket Predictions</span>
-                <span class="panel-count" id="polymarketCount">-</span>
-            </div>
-            <div class="panel-content" id="polymarketPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Whale Wallet Watch -->
-        <section class="panel" data-panel="whales">
-            <div class="panel-header">
-                <span class="panel-title">Whale Watch</span>
-                <span class="panel-count" id="whaleCount">-</span>
-            </div>
-            <div class="panel-content" id="whalePanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Main Character -->
-        <section class="panel" data-panel="mainchar">
-            <div class="panel-header">
-                <span class="panel-title">Main Character</span>
-                <span class="panel-count">Today</span>
-            </div>
-            <div class="panel-content" id="mainCharPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Money Printer -->
-        <section class="panel" data-panel="printer">
-            <div class="panel-header">
-                <span class="panel-title">Money Printer</span>
-                <span class="panel-count">Fed Balance Sheet</span>
-            </div>
-            <div class="panel-content" id="printerPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Government Contracts -->
-        <section class="panel wide" data-panel="contracts">
-            <div class="panel-header">
-                <span class="panel-title">Gov Contracts</span>
-                <span class="panel-count" id="contractsCount">-</span>
-            </div>
-            <div class="panel-content" id="contractsPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- AI Arms Race -->
-        <section class="panel wide" data-panel="ai">
-            <div class="panel-header">
-                <span class="panel-title">AI Arms Race</span>
-                <span class="panel-count" id="aiCount">-</span>
-            </div>
-            <div class="panel-content" id="aiPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Layoffs Tracker -->
-        <section class="panel" data-panel="layoffs">
-            <div class="panel-header">
-                <span class="panel-title">Layoffs Tracker</span>
-                <span class="panel-count" id="layoffsCount">-</span>
-            </div>
-            <div class="panel-content" id="layoffsPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Venezuela Situation -->
-        <section class="panel" data-panel="venezuela">
-            <div class="panel-header">
-                <span class="panel-title">Venezuela Situation</span>
-                <span class="panel-count" id="venezuelaStatus">-</span>
-            </div>
-            <div class="panel-content" id="venezuelaPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Greenland Situation -->
-        <section class="panel" data-panel="greenland">
-            <div class="panel-header">
-                <span class="panel-title">Greenland Situation</span>
-                <span class="panel-count" id="greenlandStatus">-</span>
-            </div>
-            <div class="panel-content" id="greenlandPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Intel Feed -->
-        <section class="panel wide" data-panel="intel">
-            <div class="panel-header">
-                <span class="panel-title">Intel Feed</span>
-                <span class="panel-count" id="intelCount">-</span>
-            </div>
-            <div class="panel-content" id="intelPanel">
-                <div class="loading-msg">Loading...</div>
-            </div>
-        </section>
-
-        <!-- Correlation Engine -->
-        <section class="panel wide" data-panel="correlation">
-            <div class="panel-header">
-                <span class="panel-title">Correlation Engine</span>
-                <span class="panel-count" id="correlationStatus">ANALYZING</span>
-            </div>
-            <div class="panel-content correlation-panel" id="correlationPanel">
-                <div class="correlation-sections">
-                    <div class="correlation-section">
-                        <div class="correlation-section-header">
-                            <span class="correlation-icon">🔮</span>
-                            <span class="correlation-section-title">Emerging Patterns</span>
-                        </div>
-                        <div class="correlation-content" id="emergingPatterns">
-                            <div class="loading-msg">Scanning for patterns...</div>
-                        </div>
-                    </div>
-                    <div class="correlation-section">
-                        <div class="correlation-section-header">
-                            <span class="correlation-icon">📈</span>
-                            <span class="correlation-section-title">Momentum Signals</span>
-                        </div>
-                        <div class="correlation-content" id="momentumSignals">
-                            <div class="loading-msg">Calculating momentum...</div>
-                        </div>
-                    </div>
-                    <div class="correlation-section">
-                        <div class="correlation-section-header">
-                            <span class="correlation-icon">🔗</span>
-                            <span class="correlation-section-title">Cross-Source Correlations</span>
-                        </div>
-                        <div class="correlation-content" id="crossSourceCorrelations">
-                            <div class="loading-msg">Correlating sources...</div>
-                        </div>
-                    </div>
-                    <div class="correlation-section">
-                        <div class="correlation-section-header">
-                            <span class="correlation-icon">⚡</span>
-                            <span class="correlation-section-title">Predictive Signals</span>
-                        </div>
-                        <div class="correlation-content" id="predictiveSignals">
-                            <div class="loading-msg">Generating predictions...</div>
-                        </div>
-                    </div>
+            <div class="feed-form-body">
+                <div class="feed-form-field">
+                    <label class="feed-form-label">Source Name</label>
+                    <input type="text" class="feed-form-input" id="customRssName" placeholder="e.g., My Blog">
+                </div>
+                <div class="feed-form-field">
+                    <label class="feed-form-label">RSS Feed URL</label>
+                    <input type="text" class="feed-form-input" id="customRssUrl" placeholder="https://example.com/feed.xml">
                 </div>
             </div>
-        </section>
+            <div class="feed-form-footer">
+                <button class="feed-form-cancel" onclick="window.closeCustomRssForm()">Cancel</button>
+                <button class="feed-form-save" onclick="window.saveCustomRss()">Add Source</button>
+            </div>
+        </div>
+    </div>
 
-        <!-- Narrative Tracker -->
-        <section class="panel wide" data-panel="narrative">
-            <div class="panel-header">
-                <span class="panel-title">Narrative Tracker</span>
-                <span class="panel-count" id="narrativeStatus">TRACKING</span>
-            </div>
-            <div class="panel-content narrative-panel" id="narrativePanel">
-                <div class="narrative-sections">
-                    <div class="narrative-section">
-                        <div class="narrative-section-header">
-                            <span class="narrative-icon">🌱</span>
-                            <span class="narrative-section-title">Emerging Fringe</span>
-                        </div>
-                        <div class="narrative-content" id="emergingFringe">
-                            <div class="loading-msg">Scanning alternative sources...</div>
-                        </div>
-                    </div>
-                    <div class="narrative-section">
-                        <div class="narrative-section-header">
-                            <span class="narrative-icon">🔄</span>
-                            <span class="narrative-section-title">Fringe → Mainstream</span>
-                        </div>
-                        <div class="narrative-content" id="fringeToMainstream">
-                            <div class="loading-msg">Tracking crossover narratives...</div>
-                        </div>
-                    </div>
-                    <div class="narrative-section">
-                        <div class="narrative-section-header">
-                            <span class="narrative-icon">👁</span>
-                            <span class="narrative-section-title">Narrative Watch</span>
-                        </div>
-                        <div class="narrative-content" id="narrativeWatch">
-                            <div class="loading-msg">Monitoring active narratives...</div>
-                        </div>
-                    </div>
-                    <div class="narrative-section">
-                        <div class="narrative-section-header">
-                            <span class="narrative-icon">🎭</span>
-                            <span class="narrative-section-title">Disinfo Signals</span>
-                        </div>
-                        <div class="narrative-content" id="disinfoSignals">
-                            <div class="loading-msg">Analyzing signals...</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- My Monitors -->
-        <section class="panel" data-panel="monitors">
-            <div class="panel-header">
-                <span class="panel-title">My Monitors</span>
-                <span class="panel-count" id="monitorsCount">-</span>
-            </div>
-            <div class="panel-content" id="monitorsPanel">
-                <div class="monitors-empty">
-                    No monitors configured
-                    <div class="monitors-empty-hint">Click Settings → Add Monitor to get started</div>
-                </div>
-            </div>
-        </section>
-
+    <!-- Main Feeds View -->
+    <main class="feeds-view" id="feedsView">
+        <div class="feeds-container" id="feedsContainer">
+            <!-- Feed panels rendered dynamically -->
+            <div class="loading-msg">Loading feeds...</div>
+        </div>
     </main>
+
+    <!-- Research Panel (Slide-out) -->
+    <aside class="research-panel" id="researchPanel">
+        <div class="research-panel-header">
+            <div class="research-panel-header-left">
+                <button class="research-back-btn" onclick="window.setMode('feeds')" title="Back to Feeds">&larr;</button>
+                <h2 class="research-panel-title">Research</h2>
+            </div>
+            <div class="research-panel-header-right">
+                <button class="research-fullscreen-btn" onclick="window.toggleResearchFullscreen()" title="Toggle Fullscreen">&#9974;</button>
+                <button class="research-new-btn" onclick="window.newResearchThread()" title="New Thread">+</button>
+            </div>
+        </div>
+
+        <div class="research-context" id="researchContext">
+            <!-- Shows source article when opened via "Research This" -->
+        </div>
+
+        <div class="research-messages" id="researchMessages">
+            <div class="research-message assistant">
+                <div class="research-message-content">
+                    <p>Welcome to Research mode. This is where you'll be able to dive deep on topics from your feeds.</p>
+                    <p class="research-hint">Click "Research This" on any feed item to start investigating, or ask a question below.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="research-artifacts" id="researchArtifacts">
+            <div class="research-artifacts-header" onclick="window.toggleArtifacts()">
+                <span>Artifacts</span>
+                <button class="research-artifacts-toggle">&#9660;</button>
+            </div>
+            <div class="research-artifacts-content" id="researchArtifactsContent">
+                <div class="artifacts-empty">No artifacts yet</div>
+            </div>
+        </div>
+
+        <div class="research-input-area">
+            <textarea
+                class="research-input"
+                id="researchInput"
+                placeholder="Ask a question or request analysis..."
+                rows="3"
+            ></textarea>
+            <div class="research-input-actions">
+                <div class="research-input-left">
+                    <span class="research-char-count" id="researchCharCount">0/4000</span>
+                </div>
+                <button class="research-send-btn" id="researchSend" onclick="window.sendResearchQuery()">
+                    Send <span class="key-hint">&#8984;&#8629;</span>
+                </button>
+            </div>
+        </div>
+    </aside>
 
     <!-- Load the modular JavaScript -->
     <script type="module" src="js/main.js"></script>
