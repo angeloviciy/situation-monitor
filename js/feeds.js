@@ -377,15 +377,13 @@ function escapeHtml(str) {
 // Feeds View Rendering
 // ============================================
 
+// Fixed grid configuration
+const GRID_SLOTS = 8; // 4 columns x 2 rows = 8 slots
+
 export function renderFeedsView(feedsData, container) {
     container.innerHTML = '';
 
     const feeds = loadFeeds();
-
-    if (feeds.length === 0 || (feeds.length === 1 && feeds[0].isSystemFeed && Object.keys(feedsData).length === 0)) {
-        container.innerHTML = renderEmptyState();
-        return;
-    }
 
     // Get saved panel order
     const savedOrder = loadPanelOrder();
@@ -414,6 +412,7 @@ export function renderFeedsView(feedsData, container) {
         return 0;
     });
 
+    // Render existing feed panels
     orderedFeeds.forEach(feed => {
         const items = feedsData[feed.id] || [];
         const filteredItems = filterItems(items, feed);
@@ -433,6 +432,25 @@ export function renderFeedsView(feedsData, container) {
 
         container.appendChild(panel);
     });
+
+    // Fill remaining slots with placeholder panels
+    const remainingSlots = GRID_SLOTS - orderedFeeds.length;
+    console.log(`Rendering ${remainingSlots} placeholder slots (${GRID_SLOTS} total - ${orderedFeeds.length} feeds)`);
+    for (let i = 0; i < remainingSlots; i++) {
+        const placeholder = renderPlaceholderSlot();
+        container.appendChild(placeholder);
+    }
+}
+
+function renderPlaceholderSlot() {
+    const placeholder = document.createElement('section');
+    placeholder.className = 'feed-panel-placeholder';
+    placeholder.innerHTML = `
+        <button class="placeholder-add-btn" onclick="window.openFeedForm()">
+            <span class="placeholder-plus">+</span>
+        </button>
+    `;
+    return placeholder;
 }
 
 function renderEmptyState() {

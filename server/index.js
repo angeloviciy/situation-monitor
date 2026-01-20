@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
 const Anthropic = require('@anthropic-ai/sdk').default;
@@ -109,6 +111,9 @@ ${message || 'Provide a full analysis.'}`;
         // Stream from Claude with web search tool
         let fullResponse = '';
 
+        console.log('Starting Claude request with mode:', mode);
+        console.log('Using web_search tool');
+
         const stream = anthropic.messages.stream({
             model: 'claude-sonnet-4-20250514',
             max_tokens: 8192,
@@ -126,12 +131,26 @@ ${message || 'Provide a full analysis.'}`;
             res.write(`event: content\ndata: ${JSON.stringify({ delta: text })}\n\n`);
         });
 
+        // Log all events to see what's happening
+        stream.on('message', (message) => {
+            console.log('Message event:', JSON.stringify(message, null, 2));
+        });
+
+        stream.on('contentBlock', (block) => {
+            console.log('Content block:', block.type);
+            if (block.type === 'tool_use') {
+                console.log('Tool use detected:', block.name);
+                res.write(`event: status\ndata: ${JSON.stringify({ status: 'Searching the web...' })}\n\n`);
+            }
+        });
+
         stream.on('error', (error) => {
             console.error('Stream error:', error);
             res.write(`event: error\ndata: ${JSON.stringify({ error: error.message })}\n\n`);
         });
 
         stream.on('end', () => {
+            console.log('Stream ended. Response length:', fullResponse.length);
             // Save assistant response
             if (fullResponse) {
                 db.addMessage(currentThreadId, 'assistant', fullResponse);
