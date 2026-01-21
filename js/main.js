@@ -6,13 +6,17 @@ import { FEED_COLORS, SOURCE_PRESETS } from './presets.js';
 import {
     loadFeeds, saveFeeds, createFeed, updateFeed, deleteFeed,
     renderFeedsView, filterItems, loadPanelOrder, savePanelOrder,
-    loadPanelSizes, savePanelSizes, importPresetFeeds, getFeed
+    loadPanelSizes, savePanelSizes, importPresetFeeds, getFeed,
+    loadAllFeeds, clearAPIFeedsCache
 } from './feeds.js';
 import {
     sendResearch, triggerDeepResearch, setContextItem, clearContext,
     newThread, renderContextCard, loadThreads, setResearchMode,
     getCurrentMode, isCurrentlyStreaming
 } from './research.js';
+import {
+    openFeedChat, closeFeedChat, getGeneratedConfig
+} from './feedChat.js';
 
 // ============================================
 // App State
@@ -92,6 +96,17 @@ function renderFeedsList() {
 // ============================================
 
 export function openFeedForm(feedId = null) {
+    if (feedId) {
+        // Edit mode - use traditional form
+        openTraditionalFeedForm(feedId);
+    } else {
+        // Create mode - use chat interface
+        openFeedChat();
+    }
+}
+
+// Open the traditional feed form (for editing or manual creation)
+function openTraditionalFeedForm(feedId = null, prefillConfig = null) {
     const overlay = document.getElementById('feedFormOverlay');
     const titleEl = document.getElementById('feedFormTitle');
     const saveBtn = document.querySelector('.feed-form-save');
@@ -138,8 +153,28 @@ export function openFeedForm(feedId = null) {
 
         // Load sources
         selectedSources = [...feed.sources];
+    } else if (prefillConfig) {
+        // Pre-fill from agent-generated config
+        titleEl.textContent = 'Edit Feed Configuration';
+        saveBtn.textContent = 'Create Feed';
+        editIdEl.value = '';
+
+        document.getElementById('feedName').value = prefillConfig.name || '';
+        document.getElementById('feedIncludeKeywords').value = (prefillConfig.filters?.includeKeywords || []).join(', ');
+        document.getElementById('feedExcludeKeywords').value = (prefillConfig.filters?.excludeKeywords || []).join(', ');
+        document.getElementById('feedRefreshInterval').value = prefillConfig.display?.refreshInterval || '5';
+        document.getElementById('feedDensity').value = prefillConfig.display?.density || 'normal';
+        document.getElementById('feedMaxAge').value = prefillConfig.filters?.maxAge || '0';
+        document.getElementById('feedMaxItems').value = prefillConfig.display?.maxItems || '50';
+
+        selectFeedColor(prefillConfig.color || FEED_COLORS[0]);
+
+        // Expand preset sources
+        if (prefillConfig.sources) {
+            selectedSources = expandPresetSourcesToArray(prefillConfig.sources);
+        }
     } else {
-        // Create mode
+        // Create mode (fallback)
         titleEl.textContent = 'Create Feed';
         saveBtn.textContent = 'Create Feed';
         editIdEl.value = '';
@@ -755,7 +790,11 @@ export async function refreshAll() {
     if (btn) btn.disabled = true;
     setStatus('Loading feeds...', true);
 
-    const feeds = loadFeeds();
+    // Clear API cache to get fresh data
+    clearAPIFeedsCache();
+
+    // Load feeds from both localStorage and API
+    const feeds = await loadAllFeeds();
     feedsData = {};
 
     // Fetch all feeds in parallel
@@ -771,9 +810,9 @@ export async function refreshAll() {
 
     await Promise.all(fetchPromises);
 
-    // Render feeds view
+    // Render feeds view (pass feeds list so API feeds are included)
     const container = document.getElementById('feedsContainer');
-    renderFeedsView(feedsData, container);
+    renderFeedsView(feedsData, container, feeds);
 
     // Re-setup event handlers after render
     setupFeedPanelEvents();
@@ -826,12 +865,90 @@ function timeAgo(date) {
 }
 
 // ============================================
+// Feed Form Config Helper
+// ============================================
+
+// Source presets (matching presets.js structure)
+const PRESET_SOURCES = {
+    tech: [
+        { type: 'rss', name: 'Hacker News', url: 'https://hnrss.org/frontpage', enabled: true },
+        { type: 'rss', name: 'Ars Technica', url: 'https://feeds.arstechnica.com/arstechnica/index', enabled: true },
+        { type: 'rss', name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml', enabled: true },
+        { type: 'rss', name: 'MIT Tech Review', url: 'https://www.technologyreview.com/feed/', enabled: true },
+        { type: 'rss', name: 'Wired', url: 'https://www.wired.com/feed/rss', enabled: true },
+        { type: 'rss', name: 'TechCrunch', url: 'https://techcrunch.com/feed/', enabled: true }
+    ],
+    world: [
+        { type: 'rss', name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', enabled: true },
+        { type: 'rss', name: 'NPR News', url: 'https://feeds.npr.org/1001/rss.xml', enabled: true },
+        { type: 'rss', name: 'Guardian World', url: 'https://www.theguardian.com/world/rss', enabled: true },
+        { type: 'rss', name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', enabled: true },
+        { type: 'rss', name: 'Reuters', url: 'https://www.reutersagency.com/feed/', enabled: true },
+        { type: 'rss', name: 'AP News', url: 'https://rsshub.app/apnews/topics/apf-topnews', enabled: true }
+    ],
+    finance: [
+        { type: 'rss', name: 'CNBC', url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html', enabled: true },
+        { type: 'rss', name: 'MarketWatch', url: 'https://feeds.marketwatch.com/marketwatch/topstories/', enabled: true },
+        { type: 'rss', name: 'Yahoo Finance', url: 'https://finance.yahoo.com/news/rssindex', enabled: true },
+        { type: 'rss', name: 'Bloomberg', url: 'https://feeds.bloomberg.com/markets/news.rss', enabled: true },
+        { type: 'rss', name: 'Financial Times', url: 'https://www.ft.com/rss/home', enabled: true },
+        { type: 'rss', name: 'WSJ Markets', url: 'https://feeds.a.dj.com/rss/RSSMarketsMain.xml', enabled: true }
+    ],
+    defense: [
+        { type: 'rss', name: 'Defense One', url: 'https://www.defenseone.com/rss/all/', enabled: true },
+        { type: 'rss', name: 'War on the Rocks', url: 'https://warontherocks.com/feed/', enabled: true },
+        { type: 'rss', name: 'The War Zone', url: 'https://www.thedrive.com/the-war-zone/feed', enabled: true },
+        { type: 'rss', name: 'Bellingcat', url: 'https://www.bellingcat.com/feed/', enabled: true },
+        { type: 'rss', name: 'Breaking Defense', url: 'https://breakingdefense.com/feed/', enabled: true },
+        { type: 'rss', name: 'CSIS', url: 'https://www.csis.org/analysis/feed', enabled: true }
+    ],
+    science: [
+        { type: 'rss', name: 'Nature', url: 'https://www.nature.com/nature.rss', enabled: true },
+        { type: 'rss', name: 'Science Daily', url: 'https://www.sciencedaily.com/rss/all.xml', enabled: true },
+        { type: 'rss', name: 'Quanta Magazine', url: 'https://api.quantamagazine.org/feed/', enabled: true },
+        { type: 'rss', name: 'Phys.org', url: 'https://phys.org/rss-feed/', enabled: true },
+        { type: 'rss', name: 'New Scientist', url: 'https://www.newscientist.com/feed/home/', enabled: true }
+    ],
+    ai: [
+        { type: 'rss', name: 'OpenAI Blog', url: 'https://openai.com/blog/rss/', enabled: true },
+        { type: 'rss', name: 'Google AI Blog', url: 'https://blog.google/technology/ai/rss/', enabled: true },
+        { type: 'rss', name: 'DeepMind Blog', url: 'https://www.deepmind.com/blog/rss.xml', enabled: true },
+        { type: 'rss', name: 'Anthropic', url: 'https://www.anthropic.com/rss.xml', enabled: true },
+        { type: 'rss', name: 'ML News', url: 'https://www.reddit.com/r/MachineLearning/.rss', enabled: true },
+        { type: 'rss', name: 'Papers With Code', url: 'https://paperswithcode.com/latest.rss', enabled: true }
+    ]
+};
+
+function expandPresetSourcesToArray(configSources) {
+    const expanded = [];
+    for (const source of configSources) {
+        if (source.preset && PRESET_SOURCES[source.preset]) {
+            expanded.push(...PRESET_SOURCES[source.preset]);
+        } else if (source.custom) {
+            expanded.push({
+                type: 'rss',
+                name: source.custom.name,
+                url: source.custom.url,
+                enabled: true
+            });
+        }
+    }
+    return expanded;
+}
+
+// Called from feedChat.js "Edit Manually" button
+export function openFeedFormWithConfig(config) {
+    openTraditionalFeedForm(null, config);
+}
+
+// ============================================
 // Expose to Window
 // ============================================
 
 window.setMode = setMode;
 window.toggleSettings = toggleSettings;
 window.openFeedForm = openFeedForm;
+window.openFeedFormWithConfig = openFeedFormWithConfig;
 window.closeFeedForm = closeFeedForm;
 window.selectFeedColor = selectFeedColor;
 window.toggleSourcePreset = toggleSourcePreset;

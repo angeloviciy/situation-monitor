@@ -6,6 +6,12 @@ import { timeAgo } from './utils.js';
 const STORAGE_KEY = 'situationMonitorFeeds';
 const PANEL_ORDER_KEY = 'feedPanelOrder';
 const PANEL_SIZES_KEY = 'feedPanelSizes';
+const API_BASE = 'http://localhost:3001/api';
+
+// Cache for API feeds to avoid repeated fetches
+let apiFeedsCache = null;
+let apiFeedsCacheTime = 0;
+const CACHE_TTL = 5000; // 5 seconds
 
 // ============================================
 // Feed Data Model
@@ -48,6 +54,36 @@ const PANEL_SIZES_KEY = 'feedPanelSizes';
  */
 
 // ============================================
+// API Persistence
+// ============================================
+
+export async function loadFeedsFromAPI() {
+    // Return cached if still valid
+    if (apiFeedsCache && (Date.now() - apiFeedsCacheTime < CACHE_TTL)) {
+        return apiFeedsCache;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/feeds`);
+        if (!response.ok) {
+            throw new Error(`API error: ${response.status}`);
+        }
+        const feeds = await response.json();
+        apiFeedsCache = feeds;
+        apiFeedsCacheTime = Date.now();
+        return feeds;
+    } catch (e) {
+        console.error('Failed to load feeds from API:', e);
+        return [];
+    }
+}
+
+export function clearAPIFeedsCache() {
+    apiFeedsCache = null;
+    apiFeedsCacheTime = 0;
+}
+
+// ============================================
 // localStorage Persistence
 // ============================================
 
@@ -67,6 +103,40 @@ export function loadFeeds() {
         console.error('Failed to load feeds:', e);
         return [{ ...BREAKING_NEWS_FEED }];
     }
+}
+
+// Load all feeds from both localStorage and API, merging by ID
+export async function loadAllFeeds() {
+    const localFeeds = loadFeeds();
+    const apiFeeds = await loadFeedsFromAPI();
+
+    // Create a map of all feeds, API feeds take precedence
+    const feedMap = new Map();
+
+    // Add local feeds first
+    for (const feed of localFeeds) {
+        feedMap.set(feed.id, feed);
+    }
+
+    // Overlay API feeds (they take precedence)
+    for (const feed of apiFeeds) {
+        feedMap.set(feed.id, feed);
+    }
+
+    // Ensure Breaking News feed always exists
+    if (!feedMap.has('system_breaking_news')) {
+        feedMap.set('system_breaking_news', { ...BREAKING_NEWS_FEED });
+    }
+
+    // Sort: pinned first, then by creation date (newest first for non-pinned)
+    const allFeeds = Array.from(feedMap.values());
+    allFeeds.sort((a, b) => {
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    return allFeeds;
 }
 
 export function saveFeeds(feeds) {
@@ -380,10 +450,13 @@ function escapeHtml(str) {
 // Fixed grid configuration
 const GRID_SLOTS = 8; // 4 columns x 2 rows = 8 slots
 
-export function renderFeedsView(feedsData, container) {
+export function renderFeedsView(feedsData, container, feeds = null) {
     container.innerHTML = '';
 
-    const feeds = loadFeeds();
+    // Use passed feeds list, or fall back to localStorage
+    if (!feeds) {
+        feeds = loadFeeds();
+    }
 
     // Get saved panel order
     const savedOrder = loadPanelOrder();

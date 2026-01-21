@@ -231,6 +231,53 @@
         </div>
     </div>
 
+    <!-- Feed Creation Chat Modal -->
+    <div class="modal-overlay" id="feedChatOverlay" onclick="if(event.target === this) window.closeFeedChat()">
+        <div class="feed-chat-modal">
+            <div class="feed-chat-header">
+                <h2 class="feed-chat-title">Create Feed</h2>
+                <button class="feed-chat-close" onclick="window.closeFeedChat()">&times;</button>
+            </div>
+
+            <div class="feed-chat-messages" id="feedChatMessages">
+                <!-- Messages rendered dynamically -->
+            </div>
+
+            <div class="feed-chat-input-area">
+                <textarea
+                    class="feed-chat-input"
+                    id="feedChatInput"
+                    placeholder="Describe what you want to track..."
+                    rows="2"
+                ></textarea>
+                <button class="feed-chat-send" id="feedChatSend" onclick="window.sendFeedChatMessage()">
+                    Send
+                </button>
+            </div>
+
+            <!-- Generated config preview (hidden until config is generated) -->
+            <div class="feed-chat-config-preview" id="feedChatConfigPreview" style="display: none;">
+                <div class="feed-chat-config-header">
+                    <span class="feed-chat-config-title">Generated Configuration</span>
+                    <button class="feed-chat-config-toggle" onclick="window.toggleFeedConfigDetails()">
+                        Show Details
+                    </button>
+                </div>
+                <div class="feed-chat-config-details" id="feedChatConfigDetails" style="display: none;">
+                    <!-- Config details rendered here -->
+                </div>
+                <div class="feed-chat-config-actions">
+                    <button class="feed-chat-config-edit" onclick="window.editGeneratedFeedConfig()">
+                        Edit Manually
+                    </button>
+                    <button class="feed-chat-config-create" onclick="window.createFeedFromConfig()">
+                        Create Feed
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Main Feeds View -->
     <main class="feeds-view" id="feedsView">
         <div class="feeds-container" id="feedsContainer">
