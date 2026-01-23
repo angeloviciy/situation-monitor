@@ -1,0 +1,33 @@
+{
+  "name": "baseline-all-filters",
+  "description": "All filters enabled with default settings",
+  "pipeline": {
+    "stages": ["Exact Dedup", "Blocklist", "Entity Extraction", "NLP Rules", "Clustering", "Cluster Dedup", "AI Arbiter"],
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true,
+    "checkUrl": true,
+    "checkSimHash": true,
+    "simHashThreshold": 3
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["AI", "machine learning", "LLM", "Claude", "GPT"],
+    "excludeKeywords": ["crypto", "NFT", "bitcoin"],
+    "maxAge": 0
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true,
+    "similarityThreshold": 0.4
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "golden-ai-001",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "New research explores AI connection between technology and society",
+      "url": "https://journal.org/tech-society",
+      "description": "Academic paper examines the impact of AI tools on human behavior.",
+      "sourceType": "rss",
+      "sourceId": "journal"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-ai-002",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Startup pivots from AI to blockchain technology",
+      "url": "https://ventureblog.com/ai-blockchain",
+      "description": "Tech company shifts focus from artificial intelligence to crypto solutions.",
+      "sourceType": "rss",
+      "sourceId": "ventureblog"
+    },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "stage": "nlp",
+      "reason": "conflicting_keywords"
+    }
+  },
+  {
+    "id": "golden-ai-003",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Conference panel discusses future of AI automation",
+      "url": "https://events.com/automation-panel",
+      "description": "Industry leaders debate the role of artificial intelligence in manufacturing.",
+      "sourceType": "rss",
+      "sourceId": "events"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-ai-004",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Essay: The ethics of AI and machine decision-making",
+      "url": "https://philosophy.edu/ethics-machines",
+      "description": "Professor examines moral implications of AI systems.",
+      "sourceType": "rss",
+      "sourceId": "philosophy"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-ai-005",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Report: AI industry employment trends",
+      "url": "https://laborstats.gov/tech-employment",
+      "description": "Analysis of hiring patterns in AI and software sectors.",
+      "sourceType": "rss",
+      "sourceId": "laborstats"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-ai-006",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Opinion: Why AI regulation matters for NFT markets",
+      "url": "https://opinion.com/ai-nft",
+      "description": "Columnist argues for oversight of artificial intelligence in digital art.",
+      "sourceType": "rss",
+      "sourceId": "opinion"
+    },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "stage": "nlp",
+      "reason": "conflicting_keywords"
+    }
+  },
+  {
+    "id": "golden-ai-007",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Interview with AI tech visionary on future trends",
+      "url": "https://podcast.com/tech-interview",
+      "description": "CEO discusses LLM strategy and AI industry outlook.",
+      "sourceType": "rss",
+      "sourceId": "podcast"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-ai-008",
+    "category": "ai-arbiter",
+    "item": {
+      "title": "Local startup uses AI for cryptocurrency trading",
+      "url": "https://localnews.com/ai-crypto-startup",
+      "description": "San Francisco company combines machine learning with Bitcoin trading.",
+      "sourceType": "rss",
+      "sourceId": "localnews",
+      "entities": {
+        "locations": ["San Francisco"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "stage": "nlp",
+      "reason": "conflicting_keywords"
+    }
+  }
+]

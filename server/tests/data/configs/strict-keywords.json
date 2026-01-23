@@ -1,0 +1,27 @@
+{
+  "name": "strict-keywords",
+  "description": "Very specific keywords for high precision",
+  "pipeline": {
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["Claude", "Anthropic", "GPT-4", "OpenAI"],
+    "excludeKeywords": ["crypto", "NFT", "bitcoin", "sponsored"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "ai-arbiter-test",
+  "description": "Test AI arbiter with uncertain items",
+  "pipeline": {
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["technology"],
+    "excludeKeywords": ["technology"]
+  },
+  "cluster": {
+    "enabled": false
+  },
+  "ai": {
+    "enabled": true,
+    "mockResponses": true,
+    "maxRequestsPerMinute": 60
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "minimal-pipeline",
+  "description": "Only blocklist for speed test",
+  "pipeline": {
+    "stages": ["Blocklist"],
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": false
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": false
+  },
+  "cluster": {
+    "enabled": false
+  },
+  "ai": {
+    "enabled": false
+  }
+}

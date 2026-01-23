@@ -1,0 +1,171 @@
+[
+  {
+    "id": "golden-location-001",
+    "category": "location",
+    "item": {
+      "title": "White House announces new AI policy",
+      "url": "https://whitehouse.gov/briefings/tech-policy",
+      "description": "Biden administration unveils framework for AI regulation.",
+      "sourceType": "rss",
+      "sourceId": "whitehouse",
+      "entities": {
+        "people": ["Joe Biden"],
+        "organizations": ["White House"],
+        "locations": ["Washington", "United States"],
+        "topics": ["technology", "policy"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-location-002",
+    "category": "location",
+    "item": {
+      "title": "Tech giants open AI research offices in Silicon Valley",
+      "url": "https://siliconvalley.com/tech-expansion",
+      "description": "Meta, Google, and Apple expand AI presence in San Francisco Bay Area.",
+      "sourceType": "rss",
+      "sourceId": "siliconvalley",
+      "entities": {
+        "people": [],
+        "organizations": ["Meta", "Google", "Apple"],
+        "locations": ["Silicon Valley", "San Francisco"],
+        "topics": ["technology", "business"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-location-003",
+    "category": "location",
+    "item": {
+      "title": "London startup raises $100M for AI research",
+      "url": "https://uktech.com/london-ai-startup",
+      "description": "British AI company secures major funding round from European investors.",
+      "sourceType": "rss",
+      "sourceId": "uktech",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": ["London", "UK", "Europe"],
+        "topics": ["AI", "startups"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-location-004",
+    "category": "location",
+    "item": {
+      "title": "Tokyo tech conference announces AI keynote speakers",
+      "url": "https://techconf.jp/speakers",
+      "description": "Annual conference in Japan to feature global AI leaders.",
+      "sourceType": "rss",
+      "sourceId": "techconf-jp",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": ["Tokyo", "Japan"],
+        "topics": ["conference", "AI"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-location-005",
+    "category": "location",
+    "item": {
+      "title": "New AI lab opens in Seattle",
+      "url": "https://seattletimes.com/ai-lab",
+      "description": "Amazon and Microsoft collaborate on new machine learning research facility in Washington state.",
+      "sourceType": "rss",
+      "sourceId": "seattletimes",
+      "entities": {
+        "people": [],
+        "organizations": ["Amazon", "Microsoft"],
+        "locations": ["Seattle", "Washington"],
+        "topics": ["AI", "research"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-location-006",
+    "category": "location",
+    "item": {
+      "title": "Generic tech article with no AI mentioned",
+      "url": "https://techblog.com/generic-article",
+      "description": "New software release brings improvements to developer workflow.",
+      "sourceType": "rss",
+      "sourceId": "techblog",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["software"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp",
+      "reason": "no_include_keyword"
+    }
+  },
+  {
+    "id": "golden-location-007",
+    "category": "location",
+    "item": {
+      "title": "California passes new AI data privacy law",
+      "url": "https://govtech.com/california-privacy",
+      "description": "State legislators in Sacramento approve comprehensive AI privacy regulations.",
+      "sourceType": "rss",
+      "sourceId": "govtech",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": ["California", "Sacramento", "United States"],
+        "topics": ["privacy", "legislation"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-location-008",
+    "category": "location",
+    "item": {
+      "title": "Austin emerges as new AI tech hub",
+      "url": "https://texastribune.com/austin-tech",
+      "description": "Texas capital attracts major AI companies relocating from California.",
+      "sourceType": "rss",
+      "sourceId": "texastribune",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": ["Austin", "Texas", "United States"],
+        "topics": ["technology", "business"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  }
+]

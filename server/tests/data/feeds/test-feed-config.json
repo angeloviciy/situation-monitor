@@ -1,0 +1,29 @@
+{
+  "id": "test-feed-001",
+  "name": "AI News Feed",
+  "description": "Technology and AI news aggregation feed for testing pipeline behavior",
+  "color": "#3B82F6",
+  "sources": [
+    { "type": "rss", "name": "TechCrunch", "url": "https://techcrunch.com/feed/", "enabled": true },
+    { "type": "rss", "name": "Ars Technica", "url": "https://arstechnica.com/feed/", "enabled": true },
+    { "type": "rss", "name": "The Verge", "url": "https://theverge.com/rss/", "enabled": true },
+    { "type": "rss", "name": "Hacker News", "url": "https://news.ycombinator.com/rss", "enabled": true },
+    { "type": "gdelt", "name": "GDELT AI News", "url": "gdelt://ai-technology", "enabled": true }
+  ],
+  "filters": {
+    "includeKeywords": ["AI", "machine learning", "LLM", "Claude", "GPT", "neural network", "deep learning"],
+    "excludeKeywords": ["crypto", "NFT", "bitcoin", "blockchain"],
+    "locations": [],
+    "maxAge": 72
+  },
+  "display": {
+    "refreshInterval": 15,
+    "density": "normal",
+    "maxItems": 100,
+    "clusterDedup": true
+  },
+  "isSystemFeed": false,
+  "isPinned": true,
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": "2026-01-01T00:00:00Z"
+}

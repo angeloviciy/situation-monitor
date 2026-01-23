@@ -1,0 +1,158 @@
+[
+  {
+    "id": "golden-keyword-001",
+    "category": "keyword",
+    "item": {
+      "title": "New AI model achieves breakthrough in code generation",
+      "url": "https://arxiv.org/abs/ai-code-model",
+      "description": "Researchers demonstrate AI system that can write production-quality code.",
+      "sourceType": "rss",
+      "sourceId": "arxiv"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:AI"
+    }
+  },
+  {
+    "id": "golden-keyword-002",
+    "category": "keyword",
+    "item": {
+      "title": "Bitcoin crashes 30% amid regulatory concerns",
+      "url": "https://finance.com/crypto-crash",
+      "description": "Cryptocurrency markets tumble as SEC announces new regulations.",
+      "sourceType": "rss",
+      "sourceId": "finance"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp",
+      "reason": "excluded_keyword:crypto"
+    }
+  },
+  {
+    "id": "golden-keyword-003",
+    "category": "keyword",
+    "item": {
+      "title": "Apple unveils new MacBook with revolutionary display",
+      "url": "https://apple.com/newsroom/macbook",
+      "description": "Latest MacBook features OLED technology and improved battery life.",
+      "sourceType": "rss",
+      "sourceId": "apple"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp",
+      "reason": "no_include_keyword"
+    }
+  },
+  {
+    "id": "golden-keyword-004",
+    "category": "keyword",
+    "item": {
+      "title": "Startup uses AI to revolutionize crypto trading",
+      "url": "https://techstartup.com/ai-crypto",
+      "description": "New AI-powered platform enables automated cryptocurrency trading.",
+      "sourceType": "rss",
+      "sourceId": "techstartup"
+    },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "stage": "nlp",
+      "reason": "conflicting_keywords"
+    }
+  },
+  {
+    "id": "golden-keyword-005",
+    "category": "keyword",
+    "item": {
+      "title": "Machine learning advances in medical diagnosis",
+      "url": "https://nature.com/ml-medicine",
+      "description": "AI technology helps doctors detect diseases earlier.",
+      "sourceType": "rss",
+      "sourceId": "nature"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:machine learning"
+    }
+  },
+  {
+    "id": "golden-keyword-006",
+    "category": "keyword",
+    "item": {
+      "title": "Tesla announces new electric truck",
+      "url": "https://electrek.com/tesla-truck",
+      "description": "Electric vehicle manufacturer reveals next-generation semi truck.",
+      "sourceType": "rss",
+      "sourceId": "electrek"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp",
+      "reason": "no_include_keyword"
+    }
+  },
+  {
+    "id": "golden-keyword-007",
+    "category": "keyword",
+    "item": {
+      "title": "Claude AI beats GPT-4 in new benchmark",
+      "url": "https://benchmark.org/llm-comparison",
+      "description": "Anthropic's Claude outperforms competitors in reasoning tests.",
+      "sourceType": "rss",
+      "sourceId": "benchmark"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:Claude"
+    }
+  },
+  {
+    "id": "golden-keyword-008",
+    "category": "keyword",
+    "item": {
+      "title": "NFT marketplace shuts down amid declining sales",
+      "url": "https://cryptonews.com/nft-shutdown",
+      "description": "Major NFT platform closes as Bitcoin market cools.",
+      "sourceType": "rss",
+      "sourceId": "cryptonews"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp",
+      "reason": "excluded_keyword:NFT"
+    }
+  },
+  {
+    "id": "golden-keyword-009",
+    "category": "keyword",
+    "item": {
+      "title": "New LLM framework simplifies AI deployment",
+      "url": "https://github.com/blog/llm-framework",
+      "description": "Open source tool makes building AI applications easier.",
+      "sourceType": "rss",
+      "sourceId": "github"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "matches_include_keyword:LLM"
+    }
+  },
+  {
+    "id": "golden-keyword-010",
+    "category": "keyword",
+    "item": {
+      "title": "Weather report: Sunny skies expected this weekend",
+      "url": "https://weather.com/forecast",
+      "description": "Temperatures to rise with clear conditions through Sunday.",
+      "sourceType": "rss",
+      "sourceId": "weather"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp",
+      "reason": "no_include_keyword"
+    }
+  }
+]

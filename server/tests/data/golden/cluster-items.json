@@ -1,0 +1,167 @@
+[
+  {
+    "id": "golden-cluster-001",
+    "category": "cluster",
+    "item": {
+      "title": "Breaking: Major earthquake hits Japan",
+      "url": "https://reuters.com/earthquake-japan",
+      "description": "Magnitude 7.2 earthquake strikes near Tokyo, tsunami warning issued.",
+      "sourceType": "rss",
+      "sourceId": "reuters",
+      "clusterId": "cluster-earthquake-001",
+      "isClusterPrimary": true,
+      "entities": {
+        "locations": ["Japan", "Tokyo"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "cluster_primary"
+    }
+  },
+  {
+    "id": "golden-cluster-002",
+    "category": "cluster",
+    "item": {
+      "title": "Japan earthquake: Tsunami warning after 7.2 magnitude quake",
+      "url": "https://bbc.com/news/japan-earthquake",
+      "description": "Strong earthquake hits Japan's coast near Tokyo, residents evacuating.",
+      "sourceType": "rss",
+      "sourceId": "bbc",
+      "clusterId": "cluster-earthquake-001",
+      "isClusterPrimary": false,
+      "entities": {
+        "locations": ["Japan", "Tokyo"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "cluster",
+      "reason": "cluster_non_primary"
+    }
+  },
+  {
+    "id": "golden-cluster-003",
+    "category": "cluster",
+    "item": {
+      "title": "Earthquake strikes Japan, 7.2 magnitude near Tokyo",
+      "url": "https://ap.com/japan-quake",
+      "description": "Major earthquake off Japan's coast triggers evacuation orders.",
+      "sourceType": "rss",
+      "sourceId": "ap",
+      "clusterId": "cluster-earthquake-001",
+      "isClusterPrimary": false,
+      "entities": {
+        "locations": ["Japan", "Tokyo"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "cluster",
+      "reason": "cluster_non_primary"
+    }
+  },
+  {
+    "id": "golden-cluster-004",
+    "category": "cluster",
+    "item": {
+      "title": "SpaceX launches Starship on historic mission",
+      "url": "https://spacenews.com/starship-launch",
+      "description": "SpaceX successfully launches Starship on its first orbital test flight.",
+      "sourceType": "rss",
+      "sourceId": "spacenews",
+      "clusterId": "cluster-starship-001",
+      "isClusterPrimary": true,
+      "entities": {
+        "organizations": ["SpaceX"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "cluster_primary"
+    }
+  },
+  {
+    "id": "golden-cluster-005",
+    "category": "cluster",
+    "item": {
+      "title": "Starship makes history: SpaceX orbital test succeeds",
+      "url": "https://theverge.com/starship-success",
+      "description": "Elon Musk's Starship achieves first successful orbital flight.",
+      "sourceType": "rss",
+      "sourceId": "theverge",
+      "clusterId": "cluster-starship-001",
+      "isClusterPrimary": false,
+      "entities": {
+        "organizations": ["SpaceX"],
+        "people": ["Elon Musk"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "cluster",
+      "reason": "cluster_non_primary"
+    }
+  },
+  {
+    "id": "golden-cluster-006",
+    "category": "cluster",
+    "item": {
+      "title": "Tesla reports record quarterly earnings",
+      "url": "https://cnbc.com/tesla-earnings",
+      "description": "Electric vehicle maker exceeds analyst expectations with strong Q4 results.",
+      "sourceType": "rss",
+      "sourceId": "cnbc",
+      "clusterId": null,
+      "isClusterPrimary": false,
+      "entities": {
+        "organizations": ["Tesla"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "no_cluster"
+    }
+  },
+  {
+    "id": "golden-cluster-007",
+    "category": "cluster",
+    "item": {
+      "title": "Fed raises interest rates by 0.25%",
+      "url": "https://wsj.com/fed-rates",
+      "description": "Federal Reserve announces latest rate hike in inflation fight.",
+      "sourceType": "rss",
+      "sourceId": "wsj",
+      "clusterId": "cluster-fed-001",
+      "isClusterPrimary": true,
+      "entities": {
+        "organizations": ["Federal Reserve"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "cluster_primary"
+    }
+  },
+  {
+    "id": "golden-cluster-008",
+    "category": "cluster",
+    "item": {
+      "title": "Interest rates rise: Fed continues rate increases",
+      "url": "https://bloomberg.com/fed-hike",
+      "description": "Central bank raises rates for the eighth consecutive time.",
+      "sourceType": "rss",
+      "sourceId": "bloomberg",
+      "clusterId": "cluster-fed-001",
+      "isClusterPrimary": false,
+      "entities": {
+        "organizations": ["Federal Reserve"]
+      }
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "cluster",
+      "reason": "cluster_non_primary"
+    }
+  }
+]

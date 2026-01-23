@@ -1,0 +1,28 @@
+{
+  "name": "custom-blocklist",
+  "description": "Extended blocklist with custom entries",
+  "pipeline": {
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true,
+    "domains": ["example-spam.com", "clickfarm.io", "fakeblog.net"],
+    "patterns": ["\\[BREAKING\\].*\\[SHOCKING\\]", "FREE.*GIVEAWAY", "EXCLUSIVE.*OFFER"]
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["AI", "tech"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

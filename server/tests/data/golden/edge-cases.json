@@ -1,0 +1,154 @@
+[
+  {
+    "id": "golden-edge-001",
+    "category": "edge-case",
+    "item": {
+      "title": "",
+      "url": "https://example.com/empty-title",
+      "description": "This article has an empty title which should be handled gracefully.",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_empty_title"
+    }
+  },
+  {
+    "id": "golden-edge-002",
+    "category": "edge-case",
+    "item": {
+      "title": "Article with null description",
+      "url": "https://example.com/null-description",
+      "description": null,
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_null_description"
+    }
+  },
+  {
+    "id": "golden-edge-003",
+    "category": "edge-case",
+    "item": {
+      "title": "Article with malformed URL",
+      "url": "not-a-valid-url",
+      "description": "This item has an invalid URL format.",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_malformed_url"
+    }
+  },
+  {
+    "id": "golden-edge-004",
+    "category": "edge-case",
+    "item": {
+      "title": "Unicode content: \u65e5\u672c\u8a9e\u30c6\u30ad\u30b9\u30c8 \ud83d\ude80 \u00e9\u00e8\u00ea",
+      "url": "https://example.com/unicode-content",
+      "description": "\u30de\u30eb\u30c1\u30d0\u30a4\u30c8\u6587\u5b57\u5217\u3092\u542b\u3080\u8a18\u4e8b: AI \u6280\u8853\u306b\u3064\u3044\u3066",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_unicode"
+    }
+  },
+  {
+    "id": "golden-edge-005",
+    "category": "edge-case",
+    "item": {
+      "title": "Very long title that exceeds normal limits and contains a lot of text that might cause issues with processing or display rendering when the title is extremely lengthy and verbose with many words and characters",
+      "url": "https://example.com/long-title",
+      "description": "Short description.",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_long_title"
+    }
+  },
+  {
+    "id": "golden-edge-006",
+    "category": "edge-case",
+    "item": {
+      "title": "Article with special characters: <script>alert('xss')</script>",
+      "url": "https://example.com/special-chars",
+      "description": "Content with HTML entities: &amp; &lt; &gt; &quot;",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_special_characters"
+    }
+  },
+  {
+    "id": "golden-edge-007",
+    "category": "edge-case",
+    "item": {
+      "title": "Article from very old date",
+      "url": "https://example.com/old-article",
+      "description": "This article was published a long time ago.",
+      "sourceType": "rss",
+      "sourceId": "example",
+      "publishedAt": "2020-01-01T00:00:00Z"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_old_date"
+    }
+  },
+  {
+    "id": "golden-edge-008",
+    "category": "edge-case",
+    "item": {
+      "title": "Article with future date",
+      "url": "https://example.com/future-article",
+      "description": "This article has a publication date in the future.",
+      "sourceType": "rss",
+      "sourceId": "example",
+      "publishedAt": "2030-01-01T00:00:00Z"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_future_date"
+    }
+  },
+  {
+    "id": "golden-edge-009",
+    "category": "edge-case",
+    "item": {
+      "title": "   Whitespace padded title   ",
+      "url": "https://example.com/whitespace",
+      "description": "   Description with leading/trailing spaces   ",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_whitespace"
+    }
+  },
+  {
+    "id": "golden-edge-010",
+    "category": "edge-case",
+    "item": {
+      "title": "Article\nwith\nnewlines\nin\ntitle",
+      "url": "https://example.com/newlines",
+      "description": "Description\nwith\nmultiple\nlines",
+      "sourceType": "rss",
+      "sourceId": "example"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "handles_newlines"
+    }
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "name": "cluster-dedup-off",
+  "description": "Keep all cluster members, not just primary",
+  "pipeline": {
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["AI", "tech", "startup"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": false
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "golden-dedup-001",
+    "category": "dedup",
+    "item": {
+      "title": "OpenAI announces GPT-5 with breakthrough capabilities",
+      "url": "https://techcrunch.com/2026/01/openai-gpt5",
+      "description": "OpenAI has unveiled GPT-5, their latest language model featuring significant improvements in reasoning and multimodal capabilities.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "unique_item"
+    }
+  },
+  {
+    "id": "golden-dedup-002",
+    "category": "dedup",
+    "item": {
+      "title": "OpenAI announces GPT-5 with breakthrough capabilities",
+      "url": "https://techcrunch.com/2026/01/openai-gpt5",
+      "description": "OpenAI has unveiled GPT-5, their latest language model featuring significant improvements in reasoning and multimodal capabilities.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "dedup",
+      "reason": "exact_url_duplicate"
+    }
+  },
+  {
+    "id": "golden-dedup-003",
+    "category": "dedup",
+    "item": {
+      "title": "OpenAI announces GPT-5 with breakthrough capabilities",
+      "url": "https://arstechnica.com/ai/2026/01/openai-gpt5-announcement",
+      "description": "OpenAI has unveiled GPT-5, their latest language model featuring significant improvements in reasoning and multimodal capabilities.",
+      "sourceType": "rss",
+      "sourceId": "arstechnica"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "dedup",
+      "reason": "simhash_duplicate"
+    }
+  },
+  {
+    "id": "golden-dedup-004",
+    "category": "dedup",
+    "item": {
+      "title": "GPT-5 Launch: OpenAI's Next Generation AI Model",
+      "url": "https://theverge.com/2026/1/20/openai-gpt5-launch",
+      "description": "OpenAI announced GPT-5 today, their next-gen language model with enhanced reasoning.",
+      "sourceType": "rss",
+      "sourceId": "theverge"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "dedup",
+      "reason": "simhash_duplicate"
+    }
+  },
+  {
+    "id": "golden-dedup-005",
+    "category": "dedup",
+    "item": {
+      "title": "Anthropic releases Claude 4 with expanded capabilities",
+      "url": "https://techcrunch.com/2026/01/anthropic-claude4",
+      "description": "Anthropic has announced Claude 4, featuring improvements in code understanding and safety features.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "unique_item"
+    }
+  },
+  {
+    "id": "golden-dedup-006",
+    "category": "dedup",
+    "item": {
+      "title": "Google DeepMind achieves new milestone in protein folding",
+      "url": "https://nature.com/articles/protein-folding-2026",
+      "description": "Scientists at DeepMind have achieved breakthrough accuracy in protein structure prediction.",
+      "sourceType": "rss",
+      "sourceId": "nature"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "unique_item"
+    }
+  },
+  {
+    "id": "golden-dedup-007",
+    "category": "dedup",
+    "item": {
+      "title": "Protein folding milestone achieved by Google DeepMind",
+      "url": "https://science.org/doi/protein-folding-breakthrough",
+      "description": "DeepMind scientists achieve breakthrough accuracy in protein structure prediction research.",
+      "sourceType": "rss",
+      "sourceId": "science"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "dedup",
+      "reason": "simhash_duplicate"
+    }
+  },
+  {
+    "id": "golden-dedup-008",
+    "category": "dedup",
+    "item": {
+      "title": "Apple announces M4 chip for new MacBook lineup",
+      "url": "https://apple.com/newsroom/2026/m4-macbook",
+      "description": "Apple reveals the M4 chip bringing 50% performance improvements to MacBook Pro and Air.",
+      "sourceType": "rss",
+      "sourceId": "apple-newsroom"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "unique_item"
+    }
+  }
+]

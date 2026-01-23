@@ -1,0 +1,24 @@
+{
+  "name": "no-blocklist",
+  "description": "Skip blocklist to see spam volume",
+  "pipeline": {
+    "skipStages": ["Blocklist"],
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["AI", "machine learning", "LLM"],
+    "excludeKeywords": ["crypto", "NFT"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

@@ -1,0 +1,160 @@
+[
+  {
+    "id": "golden-blocklist-001",
+    "category": "blocklist",
+    "item": {
+      "title": "You Won't BELIEVE What This AI Can Do!",
+      "url": "https://viralstories.com/ai-amazing",
+      "description": "This artificial intelligence technology will shock you with its capabilities.",
+      "sourceType": "rss",
+      "sourceId": "viralstories"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_domain:viralstories.com"
+    }
+  },
+  {
+    "id": "golden-blocklist-002",
+    "category": "blocklist",
+    "item": {
+      "title": "Doctors Hate This One Simple Trick for Better Sleep",
+      "url": "https://healthnews.com/sleep-tips",
+      "description": "Discover the secret technique doctors don't want you to know.",
+      "sourceType": "rss",
+      "sourceId": "healthnews"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_pattern"
+    }
+  },
+  {
+    "id": "golden-blocklist-003",
+    "category": "blocklist",
+    "item": {
+      "title": "SPONSORED: Top 10 Productivity Apps for 2026",
+      "url": "https://techblog.com/productivity-apps",
+      "description": "Partner content: the best tools to boost your workflow.",
+      "sourceType": "rss",
+      "sourceId": "techblog"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_pattern"
+    }
+  },
+  {
+    "id": "golden-blocklist-004",
+    "category": "blocklist",
+    "item": {
+      "title": "Earn $5000 Per Day With This Crypto Strategy",
+      "url": "https://cryptonews.io/earn-money",
+      "description": "Guaranteed returns with this simple trading method.",
+      "sourceType": "rss",
+      "sourceId": "cryptonews"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_pattern"
+    }
+  },
+  {
+    "id": "golden-blocklist-005",
+    "category": "blocklist",
+    "item": {
+      "title": "undefined",
+      "url": "https://broken-rss.com/item/12345",
+      "description": "null",
+      "sourceType": "rss",
+      "sourceId": "broken-rss"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_pattern"
+    }
+  },
+  {
+    "id": "golden-blocklist-006",
+    "category": "blocklist",
+    "item": {
+      "title": "MIT researchers develop new battery technology",
+      "url": "https://mit.edu/news/battery-breakthrough",
+      "description": "Scientists at MIT have created a solid-state battery with 3x capacity.",
+      "sourceType": "rss",
+      "sourceId": "mit-news"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "legitimate_content"
+    }
+  },
+  {
+    "id": "golden-blocklist-007",
+    "category": "blocklist",
+    "item": {
+      "title": "New Study Shows Benefits of Mediterranean Diet",
+      "url": "https://nejm.org/mediterranean-study",
+      "description": "Long-term research confirms health benefits of plant-based eating.",
+      "sourceType": "rss",
+      "sourceId": "nejm"
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "legitimate_content"
+    }
+  },
+  {
+    "id": "golden-blocklist-008",
+    "category": "blocklist",
+    "item": {
+      "title": "[BREAKING][SHOCKING] Celebrity EXPOSED: CAUGHT in Scandal!",
+      "url": "https://tabloid.com/celebrity-news",
+      "description": "The truth finally revealed about what really happened.",
+      "sourceType": "rss",
+      "sourceId": "tabloid"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_pattern"
+    }
+  },
+  {
+    "id": "golden-blocklist-009",
+    "category": "blocklist",
+    "item": {
+      "title": "Buy Cheap Laptops Online For Sale Now",
+      "url": "https://seoarticles.net/laptops",
+      "description": "Best laptops in 2024 at discount prices.",
+      "sourceType": "rss",
+      "sourceId": "seo-spam"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_domain:seoarticles.net"
+    }
+  },
+  {
+    "id": "golden-blocklist-010",
+    "category": "blocklist",
+    "item": {
+      "title": "Miracle Cure: How to Cure Cancer Naturally at Home",
+      "url": "https://alternativemed.com/cancer-cure",
+      "description": "Big pharma hates this natural treatment method.",
+      "sourceType": "rss",
+      "sourceId": "alternativemed"
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "blocklist",
+      "reason": "blocked_pattern"
+    }
+  }
+]

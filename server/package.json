@@ -9,7 +9,16 @@
     "dev": "tsx watch src/index.ts",
     "dev:legacy": "node --watch index.js",
     "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx tests/harness/run-tests.ts",
+    "test:filter": "tsx tests/harness/filters/index.ts",
+    "test:integration": "tsx tests/harness/integration.test.ts",
+    "test:compare": "tsx tests/harness/run-tests.ts --run-all-configs",
+    "test:dedup": "tsx tests/harness/filters/dedup.test.ts",
+    "test:blocklist": "tsx tests/harness/filters/blocklist.test.ts",
+    "test:nlp": "tsx tests/harness/filters/nlp-rules.test.ts",
+    "test:cluster": "tsx tests/harness/filters/cluster-dedup.test.ts",
+    "test:ai": "tsx tests/harness/filters/ai-arbiter.test.ts"
   },
   "keywords": [],
   "author": "",

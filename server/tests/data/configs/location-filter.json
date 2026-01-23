@@ -1,0 +1,27 @@
+{
+  "name": "location-filter",
+  "description": "Filter to specific geographic regions",
+  "pipeline": {
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": [],
+    "locations": ["United States", "Washington", "Silicon Valley", "San Francisco"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

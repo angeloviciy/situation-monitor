@@ -1,0 +1,27 @@
+{
+  "name": "loose-keywords",
+  "description": "Broad keywords for maximum coverage",
+  "pipeline": {
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": [],
+    "excludeKeywords": ["sponsored", "ad"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

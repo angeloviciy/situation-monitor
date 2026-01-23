@@ -1,0 +1,25 @@
+{
+  "name": "no-dedup",
+  "description": "Skip deduplication to see duplicate volume",
+  "pipeline": {
+    "skipStages": ["Exact Dedup"],
+    "dryRun": true
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["AI", "machine learning", "LLM"],
+    "excludeKeywords": ["crypto", "NFT"]
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": false
+  },
+  "ai": {
+    "enabled": false,
+    "mockResponses": true
+  }
+}

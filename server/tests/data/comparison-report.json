@@ -1,0 +1,98 @@
+{
+  "timestamp": "2026-01-23T03:32:57.101Z",
+  "inputItems": 82,
+  "results": [
+    {
+      "config": "ai-arbiter-test",
+      "passed": 3,
+      "rejected": 79,
+      "reductionRate": "96%",
+      "durationMs": 88,
+      "goldenMatchRate": "27.4%"
+    },
+    {
+      "config": "baseline-all-filters",
+      "passed": 38,
+      "rejected": 44,
+      "reductionRate": "54%",
+      "durationMs": 51,
+      "goldenMatchRate": "61.3%"
+    },
+    {
+      "config": "cluster-dedup-off",
+      "passed": 41,
+      "rejected": 41,
+      "reductionRate": "50%",
+      "durationMs": 47,
+      "goldenMatchRate": "58.1%"
+    },
+    {
+      "config": "custom-blocklist",
+      "passed": 40,
+      "rejected": 42,
+      "reductionRate": "51%",
+      "durationMs": 47,
+      "goldenMatchRate": "59.7%"
+    },
+    {
+      "config": "location-filter",
+      "passed": 63,
+      "rejected": 19,
+      "reductionRate": "23%",
+      "durationMs": 48,
+      "goldenMatchRate": "79.0%"
+    },
+    {
+      "config": "loose-keywords",
+      "passed": 55,
+      "rejected": 27,
+      "reductionRate": "33%",
+      "durationMs": 48,
+      "goldenMatchRate": "69.4%"
+    },
+    {
+      "config": "minimal-pipeline",
+      "passed": 70,
+      "rejected": 12,
+      "reductionRate": "15%",
+      "durationMs": 3,
+      "goldenMatchRate": "71.0%"
+    },
+    {
+      "config": "no-blocklist",
+      "passed": 45,
+      "rejected": 37,
+      "reductionRate": "45%",
+      "durationMs": 56,
+      "goldenMatchRate": "48.4%"
+    },
+    {
+      "config": "no-dedup",
+      "passed": 45,
+      "rejected": 37,
+      "reductionRate": "45%",
+      "durationMs": 42,
+      "goldenMatchRate": "56.5%"
+    },
+    {
+      "config": "strict-keywords",
+      "passed": 7,
+      "rejected": 75,
+      "reductionRate": "91%",
+      "durationMs": 39,
+      "goldenMatchRate": "29.0%"
+    }
+  ],
+  "insights": [
+    "ai-arbiter-test filters 42% more items than baseline",
+    "location-filter filters 31% fewer items than baseline",
+    "loose-keywords filters 21% fewer items than baseline",
+    "minimal-pipeline filters 39% fewer items than baseline",
+    "no-blocklist filters 9% fewer items than baseline",
+    "no-dedup filters 9% fewer items than baseline",
+    "strict-keywords filters 37% more items than baseline",
+    "NLP Rules contributes 29% of total reduction",
+    "Blocklist contributes 13% of total reduction",
+    "Exact Dedup contributes 5% of total reduction"
+  ]
+}
