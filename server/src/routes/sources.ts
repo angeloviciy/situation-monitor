@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { RssAdapter } from '../adapters';
-import { pipeline } from '../pipeline';
+import { pipeline, getAvailableTopics, getKnownLocations, getKnownEntities, getSynonymGroups } from '../pipeline';
 import { query } from '../db/postgres';
 
 const router = Router();
@@ -131,6 +131,57 @@ router.get('/stats', async (_req: Request, res: Response) => {
   } catch (error: any) {
     console.error('[Sources] Error getting stats:', error);
     res.status(500).json({ error: 'Failed to get source stats' });
+  }
+});
+
+// GET /api/v1/sources/filters/topics - Get available topic filters
+router.get('/filters/topics', (_req: Request, res: Response) => {
+  try {
+    const topics = getAvailableTopics();
+    res.json({ topics });
+  } catch (error: any) {
+    console.error('[Sources] Error getting topics:', error);
+    res.status(500).json({ error: 'Failed to get available topics' });
+  }
+});
+
+// GET /api/v1/sources/filters/locations - Get known locations
+router.get('/filters/locations', (_req: Request, res: Response) => {
+  try {
+    const locations = getKnownLocations();
+    res.json({ locations });
+  } catch (error: any) {
+    console.error('[Sources] Error getting locations:', error);
+    res.status(500).json({ error: 'Failed to get known locations' });
+  }
+});
+
+// GET /api/v1/sources/filters/entity-types - Get entity type options
+router.get('/filters/entity-types', (_req: Request, res: Response) => {
+  try {
+    const types = [
+      { id: 'startup', label: 'Startups', description: 'Tech startups, VC-backed companies' },
+      { id: 'enterprise', label: 'Enterprises', description: 'Large corporations, public companies' },
+      { id: 'government', label: 'Government', description: 'Government agencies, regulators' },
+      { id: 'nonprofit', label: 'Non-profits', description: 'Think tanks, foundations, NGOs' },
+      { id: 'media', label: 'Media', description: 'News organizations, publishers' },
+    ];
+    const knownEntities = getKnownEntities();
+    res.json({ types, knownEntities });
+  } catch (error: any) {
+    console.error('[Sources] Error getting entity types:', error);
+    res.status(500).json({ error: 'Failed to get entity types' });
+  }
+});
+
+// GET /api/v1/sources/filters/synonyms - Get synonym groups
+router.get('/filters/synonyms', (_req: Request, res: Response) => {
+  try {
+    const synonyms = getSynonymGroups();
+    res.json({ synonyms });
+  } catch (error: any) {
+    console.error('[Sources] Error getting synonyms:', error);
+    res.status(500).json({ error: 'Failed to get synonym groups' });
   }
 });
 

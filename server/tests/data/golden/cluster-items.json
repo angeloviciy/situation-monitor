@@ -2,6 +2,7 @@
   {
     "id": "golden-cluster-001",
     "category": "cluster",
+    "scenario": "Primary article in earthquake cluster",
     "item": {
       "title": "Breaking: Major earthquake hits Japan",
       "url": "https://reuters.com/earthquake-japan",
@@ -11,8 +12,17 @@
       "clusterId": "cluster-earthquake-001",
       "isClusterPrimary": true,
       "entities": {
-        "locations": ["Japan", "Tokyo"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "Reuters", "type": "media", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Japan", "canonical": "Japan", "id": "japan", "hierarchy": ["japan", "asia"] },
+          { "raw": "Tokyo", "canonical": "Tokyo", "id": "tokyo", "hierarchy": ["tokyo", "japan", "asia"] }
+        ],
+        "topics": []
+      },
+      "topicScores": { "geopolitics": 0.3 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -22,6 +32,7 @@
   {
     "id": "golden-cluster-002",
     "category": "cluster",
+    "scenario": "Duplicate article - same event, different source (BBC)",
     "item": {
       "title": "Japan earthquake: Tsunami warning after 7.2 magnitude quake",
       "url": "https://bbc.com/news/japan-earthquake",
@@ -31,8 +42,17 @@
       "clusterId": "cluster-earthquake-001",
       "isClusterPrimary": false,
       "entities": {
-        "locations": ["Japan", "Tokyo"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "BBC", "type": "media", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Japan", "canonical": "Japan", "id": "japan", "hierarchy": ["japan", "asia"] },
+          { "raw": "Tokyo", "canonical": "Tokyo", "id": "tokyo", "hierarchy": ["tokyo", "japan", "asia"] }
+        ],
+        "topics": []
+      },
+      "topicScores": { "geopolitics": 0.3 }
     },
     "expectedOutcome": {
       "decision": "reject",
@@ -43,6 +63,7 @@
   {
     "id": "golden-cluster-003",
     "category": "cluster",
+    "scenario": "Third duplicate - same event (AP)",
     "item": {
       "title": "Earthquake strikes Japan, 7.2 magnitude near Tokyo",
       "url": "https://ap.com/japan-quake",
@@ -52,8 +73,17 @@
       "clusterId": "cluster-earthquake-001",
       "isClusterPrimary": false,
       "entities": {
-        "locations": ["Japan", "Tokyo"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "Associated Press", "type": "media", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Japan", "canonical": "Japan", "id": "japan", "hierarchy": ["japan", "asia"] },
+          { "raw": "Tokyo", "canonical": "Tokyo", "id": "tokyo", "hierarchy": ["tokyo", "japan", "asia"] }
+        ],
+        "topics": []
+      },
+      "topicScores": { "geopolitics": 0.3 }
     },
     "expectedOutcome": {
       "decision": "reject",
@@ -64,6 +94,7 @@
   {
     "id": "golden-cluster-004",
     "category": "cluster",
+    "scenario": "Primary article in SpaceX cluster",
     "item": {
       "title": "SpaceX launches Starship on historic mission",
       "url": "https://spacenews.com/starship-launch",
@@ -73,8 +104,14 @@
       "clusterId": "cluster-starship-001",
       "isClusterPrimary": true,
       "entities": {
-        "organizations": ["SpaceX"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "SpaceX", "type": "startup", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": []
+      },
+      "topicScores": { "space": 0.95, "tech": 0.6 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -84,6 +121,7 @@
   {
     "id": "golden-cluster-005",
     "category": "cluster",
+    "scenario": "Duplicate SpaceX article with additional entity (Elon Musk)",
     "item": {
       "title": "Starship makes history: SpaceX orbital test succeeds",
       "url": "https://theverge.com/starship-success",
@@ -93,9 +131,14 @@
       "clusterId": "cluster-starship-001",
       "isClusterPrimary": false,
       "entities": {
-        "organizations": ["SpaceX"],
-        "people": ["Elon Musk"]
-      }
+        "people": ["Elon Musk"],
+        "organizations": [
+          { "name": "SpaceX", "type": "startup", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": []
+      },
+      "topicScores": { "space": 0.9, "tech": 0.6 }
     },
     "expectedOutcome": {
       "decision": "reject",
@@ -106,6 +149,7 @@
   {
     "id": "golden-cluster-006",
     "category": "cluster",
+    "scenario": "Unclustered article - should pass",
     "item": {
       "title": "Tesla reports record quarterly earnings",
       "url": "https://cnbc.com/tesla-earnings",
@@ -115,8 +159,14 @@
       "clusterId": null,
       "isClusterPrimary": false,
       "entities": {
-        "organizations": ["Tesla"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "Tesla", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": []
+      },
+      "topicScores": { "earnings": 0.9, "tech": 0.4 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -126,6 +176,7 @@
   {
     "id": "golden-cluster-007",
     "category": "cluster",
+    "scenario": "Primary in Fed rates cluster",
     "item": {
       "title": "Fed raises interest rates by 0.25%",
       "url": "https://wsj.com/fed-rates",
@@ -135,8 +186,16 @@
       "clusterId": "cluster-fed-001",
       "isClusterPrimary": true,
       "entities": {
-        "organizations": ["Federal Reserve"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "Federal Reserve", "type": "government", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Washington", "canonical": "Washington D.C.", "id": "washington_dc", "hierarchy": ["washington_dc", "usa"] }
+        ],
+        "topics": []
+      },
+      "topicScores": { "politics": 0.5, "regulation": 0.4 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -146,6 +205,7 @@
   {
     "id": "golden-cluster-008",
     "category": "cluster",
+    "scenario": "Duplicate Fed article from Bloomberg",
     "item": {
       "title": "Interest rates rise: Fed continues rate increases",
       "url": "https://bloomberg.com/fed-hike",
@@ -155,8 +215,14 @@
       "clusterId": "cluster-fed-001",
       "isClusterPrimary": false,
       "entities": {
-        "organizations": ["Federal Reserve"]
-      }
+        "people": [],
+        "organizations": [
+          { "name": "Federal Reserve", "type": "government", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": []
+      },
+      "topicScores": { "politics": 0.4, "regulation": 0.4 }
     },
     "expectedOutcome": {
       "decision": "reject",

@@ -18,7 +18,12 @@
     "test:blocklist": "tsx tests/harness/filters/blocklist.test.ts",
     "test:nlp": "tsx tests/harness/filters/nlp-rules.test.ts",
     "test:cluster": "tsx tests/harness/filters/cluster-dedup.test.ts",
-    "test:ai": "tsx tests/harness/filters/ai-arbiter.test.ts"
+    "test:ai": "tsx tests/harness/filters/ai-arbiter.test.ts",
+    "test:geo": "tsx tests/harness/filters/geo-normalizer.test.ts",
+    "test:topic": "tsx tests/harness/filters/topic-classifier.test.ts",
+    "test:entity-type": "tsx tests/harness/filters/entity-typer.test.ts",
+    "test:query": "tsx tests/harness/filters/query-expander.test.ts",
+    "test:semantic": "tsx tests/harness/filters/geo-normalizer.test.ts && tsx tests/harness/filters/topic-classifier.test.ts && tsx tests/harness/filters/entity-typer.test.ts && tsx tests/harness/filters/query-expander.test.ts"
   },
   "keywords": [],
   "author": "",

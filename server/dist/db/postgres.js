@@ -85,14 +85,15 @@ async function getItemById(id) {
 async function saveItem(item) {
     await query(`INSERT INTO items (
       id, source_type, source_id, url, title, description, content_hash,
-      published_at, fetched_at, entities, scores, cluster_id, is_cluster_primary,
+      published_at, fetched_at, entities, scores, topic_scores, cluster_id, is_cluster_primary,
       filter_decision, filter_reason, filter_tier
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
     ON CONFLICT (url) DO UPDATE SET
       title = EXCLUDED.title,
       description = EXCLUDED.description,
       entities = EXCLUDED.entities,
       scores = EXCLUDED.scores,
+      topic_scores = EXCLUDED.topic_scores,
       cluster_id = EXCLUDED.cluster_id,
       is_cluster_primary = EXCLUDED.is_cluster_primary,
       filter_decision = EXCLUDED.filter_decision,
@@ -109,6 +110,7 @@ async function saveItem(item) {
         item.fetchedAt,
         JSON.stringify(item.entities),
         JSON.stringify(item.scores),
+        JSON.stringify(item.topicScores || {}),
         item.clusterId,
         item.isClusterPrimary,
         item.filterDecision,
@@ -267,6 +269,7 @@ function rowToItem(row) {
         fetchedAt: new Date(row.fetched_at),
         entities: typeof row.entities === 'string' ? JSON.parse(row.entities) : row.entities,
         scores: typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores,
+        topicScores: typeof row.topic_scores === 'string' ? JSON.parse(row.topic_scores) : (row.topic_scores || {}),
         clusterId: row.cluster_id,
         isClusterPrimary: row.is_cluster_primary,
         filterDecision: row.filter_decision,

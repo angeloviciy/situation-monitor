@@ -1,0 +1,138 @@
+[
+  {
+    "id": "nearmiss-topic-001",
+    "category": "near-miss",
+    "scenario": "Similar topic but wrong - IPO is not funding",
+    "item": {
+      "title": "Startup files for IPO at $5B valuation",
+      "url": "https://wsj.com/startup-ipo",
+      "description": "Tech company prepares to go public after years of growth.",
+      "sourceType": "rss",
+      "sourceId": "wsj",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Startup", "type": "startup", "confidence": 0.9 }
+        ],
+        "locations": [],
+        "topics": ["IPO"]
+      },
+      "topicScores": { "ipo": 0.95, "funding": 0.2 }
+    },
+    "filterConfig": { "topics": [{ "topic": "funding", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "topic_below_threshold:funding"
+    }
+  },
+  {
+    "id": "nearmiss-location-001",
+    "category": "near-miss",
+    "scenario": "Adjacent location - Seattle is NOT Bay Area",
+    "item": {
+      "title": "Tech startup launches in Seattle",
+      "url": "https://seattletimes.com/startup-launch",
+      "description": "New AI startup opens headquarters in Seattle's tech district.",
+      "sourceType": "rss",
+      "sourceId": "seattletimes",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "AI startup", "type": "startup", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "Seattle", "canonical": "Seattle", "id": "seattle", "hierarchy": ["seattle", "washington", "usa"] }
+        ],
+        "topics": ["startup", "AI"]
+      },
+      "topicScores": { "tech": 0.7 }
+    },
+    "filterConfig": { "locations": ["bay_area"] },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "reason": "location_unclear"
+    }
+  },
+  {
+    "id": "nearmiss-keyword-001",
+    "category": "near-miss",
+    "scenario": "Partial keyword match - 'acquired taste' is not acquisition",
+    "note": "Shows importance of NLP context - raw keyword match would incorrectly pass",
+    "item": {
+      "title": "Coffee shop's acquired taste becomes local favorite",
+      "url": "https://sfgate.com/coffee-shop",
+      "description": "Specialty coffee roaster wins over skeptical customers with unique blends.",
+      "sourceType": "rss",
+      "sourceId": "sfgate",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["food", "local business"]
+      },
+      "topicScores": { "acquisitions": 0.1 }
+    },
+    "filterConfig": { "includeKeywords": ["acquisition"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "no_include_keyword"
+    }
+  },
+  {
+    "id": "nearmiss-keyword-002",
+    "category": "near-miss",
+    "scenario": "Partial keyword match - 'merger' in traffic context",
+    "note": "This WILL match on keyword but topic score is low - shows limitation of keyword-only filtering",
+    "item": {
+      "title": "Highway merger causes traffic delays",
+      "url": "https://sfgate.com/traffic",
+      "description": "Lane merge construction creates major bottleneck on 101.",
+      "sourceType": "rss",
+      "sourceId": "sfgate",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "Bay Area", "canonical": "Bay Area", "id": "bay_area", "hierarchy": ["bay_area", "california", "usa"] }
+        ],
+        "topics": ["traffic"]
+      },
+      "topicScores": { "acquisitions": 0.05 }
+    },
+    "filterConfig": { "includeKeywords": ["merger"] },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "keyword_match_but_irrelevant"
+    }
+  },
+  {
+    "id": "nearmiss-entity-001",
+    "category": "near-miss",
+    "scenario": "Enterprise not startup - looking for startup news only",
+    "item": {
+      "title": "Microsoft announces new cloud services in San Francisco",
+      "url": "https://techcrunch.com/msft-cloud",
+      "description": "Microsoft expands Azure offerings with new Bay Area data center.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Microsoft", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["cloud", "tech"]
+      },
+      "topicScores": { "tech": 0.8 }
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "entity_type_mismatch:enterprise"
+    }
+  }
+]

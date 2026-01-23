@@ -5,9 +5,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.entityExtractor = exports.EntityExtractor = void 0;
 const compromise_1 = __importDefault(require("compromise"));
+const entity_typer_1 = require("./entity-typer");
+const geo_normalizer_1 = require("./geo-normalizer");
 // Stage 3: Entity Extraction [ENRICH]
 // Purpose: Extract structured metadata for downstream filtering and clustering
-// Cost: ~1ms | Does NOT reject items - enrichment only
+// Now includes geo normalization and entity typing
+// Cost: ~2-3ms | Does NOT reject items - enrichment only
 class EntityExtractor {
     name = 'Entity Extraction';
     tier = 'nlp'; // Uses NLP but doesn't filter
@@ -22,6 +25,12 @@ class EntityExtractor {
         catch (error) {
             console.error('[EntityExtractor] Failed to extract entities:', error);
             // Keep default empty entities - fail open
+            item.entities = {
+                people: [],
+                organizations: [],
+                locations: [],
+                topics: [],
+            };
         }
         // Enrichment stages always pass
         return { decision: 'pass' };
@@ -30,16 +39,18 @@ class EntityExtractor {
         const doc = (0, compromise_1.default)(text);
         // Extract people (names)
         const people = doc.people().out('array');
-        // Extract organizations
-        const organizations = doc.organizations().out('array');
-        // Extract places/locations
-        const locations = doc.places().out('array');
+        // Extract organizations and type them
+        const rawOrganizations = doc.organizations().out('array');
+        const organizations = (0, entity_typer_1.typeEntities)(this.dedupe(rawOrganizations), text);
+        // Extract places/locations and normalize them
+        const rawLocations = doc.places().out('array');
+        const locations = this.dedupe(rawLocations).map(loc => (0, geo_normalizer_1.normalizeLocation)(loc));
         // Extract topics (nouns that represent topics)
         const topics = this.extractTopics(doc);
         return {
             people: this.dedupe(people),
-            organizations: this.dedupe(organizations),
-            locations: this.dedupe(locations),
+            organizations,
+            locations,
             topics: this.dedupe(topics),
         };
     }

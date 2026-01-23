@@ -1,0 +1,18 @@
+{
+  "name": "entity-type-filter",
+  "description": "Filter for startup-related news only - excludes enterprise, government, media",
+  "pipeline": {
+    "stages": ["Entity Extraction", "NLP Rules"],
+    "dryRun": true
+  },
+  "dedup": { "enabled": false },
+  "blocklist": { "enabled": false },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": [],
+    "excludeKeywords": [],
+    "entityTypes": ["startup"]
+  },
+  "cluster": { "enabled": false },
+  "ai": { "enabled": false }
+}

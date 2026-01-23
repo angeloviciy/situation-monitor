@@ -36,6 +36,9 @@ router.post('/', async (req, res) => {
                 excludeKeywords: filters?.excludeKeywords || [],
                 locations: filters?.locations,
                 maxAge: filters?.maxAge,
+                // Semantic filter primitives
+                topics: filters?.topics, // [{ topic: 'acquisitions', minScore: 0.5 }]
+                entityTypes: filters?.entityTypes, // ['startup', 'enterprise']
             },
             display: {
                 refreshInterval: display?.refreshInterval || 5,

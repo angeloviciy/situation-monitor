@@ -136,6 +136,9 @@ export function buildFeedFromConfig(filterConfig: FilterConfig, baseFeed?: FeedC
     feed.filters.excludeKeywords = filterConfig.nlp.excludeKeywords || [];
     feed.filters.locations = filterConfig.nlp.locations || [];
     feed.filters.maxAge = filterConfig.nlp.maxAge || 0;
+    // Semantic filter primitives
+    feed.filters.topics = filterConfig.nlp.topics || [];
+    feed.filters.entityTypes = filterConfig.nlp.entityTypes || [];
   }
 
   // Apply cluster config
@@ -213,6 +216,9 @@ export function mergeOptionsWithConfig(
     merged.nlp = merged.nlp || { enabled: true };
     merged.nlp.locations = options.locations;
   }
+
+  // Support semantic filter options if they're added to TestRunOptions
+  // (topics and entityTypes can be added to TestRunOptions as needed)
 
   return merged;
 }

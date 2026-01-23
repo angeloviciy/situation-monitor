@@ -1,0 +1,22 @@
+{
+  "name": "strict-semantic",
+  "description": "High thresholds for precision testing - strict filtering, few false positives",
+  "pipeline": {
+    "stages": ["Entity Extraction", "Topic Classification", "NLP Rules"],
+    "dryRun": true
+  },
+  "dedup": { "enabled": false },
+  "blocklist": { "enabled": false },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["acquisition", "merger"],
+    "excludeKeywords": ["crypto", "NFT", "bitcoin", "blockchain"],
+    "locations": ["bay_area"],
+    "topics": [
+      { "topic": "acquisitions", "minScore": 0.7 }
+    ],
+    "entityTypes": ["startup"]
+  },
+  "cluster": { "enabled": false },
+  "ai": { "enabled": false }
+}

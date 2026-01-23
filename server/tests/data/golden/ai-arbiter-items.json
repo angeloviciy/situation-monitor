@@ -2,12 +2,20 @@
   {
     "id": "golden-ai-001",
     "category": "ai-arbiter",
+    "scenario": "Clear AI relevance - academic research",
     "item": {
       "title": "New research explores AI connection between technology and society",
       "url": "https://journal.org/tech-society",
       "description": "Academic paper examines the impact of AI tools on human behavior.",
       "sourceType": "rss",
-      "sourceId": "journal"
+      "sourceId": "journal",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["AI", "research"]
+      },
+      "topicScores": { "tech": 0.7 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -17,12 +25,20 @@
   {
     "id": "golden-ai-002",
     "category": "ai-arbiter",
+    "scenario": "Conflicting keywords - AI and blockchain/crypto",
     "item": {
       "title": "Startup pivots from AI to blockchain technology",
       "url": "https://ventureblog.com/ai-blockchain",
       "description": "Tech company shifts focus from artificial intelligence to crypto solutions.",
       "sourceType": "rss",
-      "sourceId": "ventureblog"
+      "sourceId": "ventureblog",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["AI", "crypto"]
+      },
+      "topicScores": { "tech": 0.6, "crypto": 0.7 }
     },
     "expectedOutcome": {
       "decision": "uncertain",
@@ -33,12 +49,20 @@
   {
     "id": "golden-ai-003",
     "category": "ai-arbiter",
+    "scenario": "Clear AI relevance - industry conference",
     "item": {
       "title": "Conference panel discusses future of AI automation",
       "url": "https://events.com/automation-panel",
       "description": "Industry leaders debate the role of artificial intelligence in manufacturing.",
       "sourceType": "rss",
-      "sourceId": "events"
+      "sourceId": "events",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["AI", "manufacturing"]
+      },
+      "topicScores": { "tech": 0.8 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -48,12 +72,20 @@
   {
     "id": "golden-ai-004",
     "category": "ai-arbiter",
+    "scenario": "Clear AI relevance - ethics discussion",
     "item": {
       "title": "Essay: The ethics of AI and machine decision-making",
       "url": "https://philosophy.edu/ethics-machines",
       "description": "Professor examines moral implications of AI systems.",
       "sourceType": "rss",
-      "sourceId": "philosophy"
+      "sourceId": "philosophy",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["AI", "ethics"]
+      },
+      "topicScores": { "tech": 0.6, "regulation": 0.3 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -63,12 +95,24 @@
   {
     "id": "golden-ai-005",
     "category": "ai-arbiter",
+    "scenario": "Clear AI relevance - employment report",
     "item": {
       "title": "Report: AI industry employment trends",
       "url": "https://laborstats.gov/tech-employment",
       "description": "Analysis of hiring patterns in AI and software sectors.",
       "sourceType": "rss",
-      "sourceId": "laborstats"
+      "sourceId": "laborstats",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Bureau of Labor Statistics", "type": "government", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "United States", "canonical": "United States", "id": "usa", "hierarchy": ["usa"] }
+        ],
+        "topics": ["AI", "employment"]
+      },
+      "topicScores": { "tech": 0.6 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -78,12 +122,20 @@
   {
     "id": "golden-ai-006",
     "category": "ai-arbiter",
+    "scenario": "Conflicting keywords - AI mentioned but NFT focus",
     "item": {
       "title": "Opinion: Why AI regulation matters for NFT markets",
       "url": "https://opinion.com/ai-nft",
       "description": "Columnist argues for oversight of artificial intelligence in digital art.",
       "sourceType": "rss",
-      "sourceId": "opinion"
+      "sourceId": "opinion",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["AI", "NFT"]
+      },
+      "topicScores": { "tech": 0.5, "crypto": 0.6, "regulation": 0.4 }
     },
     "expectedOutcome": {
       "decision": "uncertain",
@@ -94,12 +146,20 @@
   {
     "id": "golden-ai-007",
     "category": "ai-arbiter",
+    "scenario": "Clear AI relevance - tech interview",
     "item": {
       "title": "Interview with AI tech visionary on future trends",
       "url": "https://podcast.com/tech-interview",
       "description": "CEO discusses LLM strategy and AI industry outlook.",
       "sourceType": "rss",
-      "sourceId": "podcast"
+      "sourceId": "podcast",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["AI", "LLM"]
+      },
+      "topicScores": { "tech": 0.85 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -109,6 +169,7 @@
   {
     "id": "golden-ai-008",
     "category": "ai-arbiter",
+    "scenario": "Conflicting keywords - AI + crypto trading startup",
     "item": {
       "title": "Local startup uses AI for cryptocurrency trading",
       "url": "https://localnews.com/ai-crypto-startup",
@@ -116,8 +177,14 @@
       "sourceType": "rss",
       "sourceId": "localnews",
       "entities": {
-        "locations": ["San Francisco"]
-      }
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["AI", "crypto", "startup"]
+      },
+      "topicScores": { "tech": 0.7, "crypto": 0.8, "funding": 0.3 }
     },
     "expectedOutcome": {
       "decision": "uncertain",

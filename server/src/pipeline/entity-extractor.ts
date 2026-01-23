@@ -1,9 +1,12 @@
 import nlp from 'compromise';
-import { NormalizedItem, FilterResult, FilterStage, FilterContext, FilterTier, Entities } from '../types';
+import { NormalizedItem, FilterResult, FilterStage, FilterContext, FilterTier, Entities, TypedEntity, NormalizedLocation } from '../types';
+import { typeEntities } from './entity-typer';
+import { normalizeLocation } from './geo-normalizer';
 
 // Stage 3: Entity Extraction [ENRICH]
 // Purpose: Extract structured metadata for downstream filtering and clustering
-// Cost: ~1ms | Does NOT reject items - enrichment only
+// Now includes geo normalization and entity typing
+// Cost: ~2-3ms | Does NOT reject items - enrichment only
 
 export class EntityExtractor implements FilterStage {
   name = 'Entity Extraction';
@@ -20,6 +23,12 @@ export class EntityExtractor implements FilterStage {
     } catch (error) {
       console.error('[EntityExtractor] Failed to extract entities:', error);
       // Keep default empty entities - fail open
+      item.entities = {
+        people: [],
+        organizations: [],
+        locations: [],
+        topics: [],
+      };
     }
 
     // Enrichment stages always pass
@@ -32,19 +41,21 @@ export class EntityExtractor implements FilterStage {
     // Extract people (names)
     const people = doc.people().out('array') as string[];
 
-    // Extract organizations
-    const organizations = doc.organizations().out('array') as string[];
+    // Extract organizations and type them
+    const rawOrganizations = doc.organizations().out('array') as string[];
+    const organizations = typeEntities(this.dedupe(rawOrganizations), text);
 
-    // Extract places/locations
-    const locations = doc.places().out('array') as string[];
+    // Extract places/locations and normalize them
+    const rawLocations = doc.places().out('array') as string[];
+    const locations = this.dedupe(rawLocations).map(loc => normalizeLocation(loc));
 
     // Extract topics (nouns that represent topics)
     const topics = this.extractTopics(doc);
 
     return {
       people: this.dedupe(people),
-      organizations: this.dedupe(organizations),
-      locations: this.dedupe(locations),
+      organizations,
+      locations,
       topics: this.dedupe(topics),
     };
   }

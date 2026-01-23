@@ -1,0 +1,127 @@
+[
+  {
+    "id": "golden-topic-001",
+    "category": "topic",
+    "scenario": "High acquisition score - should pass",
+    "item": {
+      "title": "Company X acquired by Y for $1B in major merger deal",
+      "url": "https://reuters.com/company-acquisition",
+      "description": "Tech company completes largest acquisition of the year.",
+      "sourceType": "rss",
+      "sourceId": "reuters",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Company X", "type": "startup", "confidence": 0.8 },
+          { "name": "Company Y", "type": "enterprise", "confidence": 0.9 }
+        ],
+        "locations": [],
+        "topics": ["acquisition", "merger"]
+      },
+      "topicScores": { "acquisitions": 0.9, "funding": 0.2 }
+    },
+    "filterConfig": { "topics": [{ "topic": "acquisitions", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-topic-002",
+    "category": "topic",
+    "scenario": "Low acquisition score - should reject",
+    "item": {
+      "title": "New iPhone features announced at Apple event",
+      "url": "https://theverge.com/iphone-event",
+      "description": "Apple unveils latest iPhone with improved camera and battery.",
+      "sourceType": "rss",
+      "sourceId": "theverge",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Apple", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": ["product launch", "tech"]
+      },
+      "topicScores": { "acquisitions": 0.1, "tech": 0.7 }
+    },
+    "filterConfig": { "topics": [{ "topic": "acquisitions", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp"
+    }
+  },
+  {
+    "id": "golden-topic-003",
+    "category": "topic",
+    "scenario": "Multiple topics - meets funding threshold",
+    "item": {
+      "title": "Startup raises $200M Series C to expand globally",
+      "url": "https://techcrunch.com/series-c",
+      "description": "SaaS company secures funding to enter new markets.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "SaaS company", "type": "startup", "confidence": 0.85 }
+        ],
+        "locations": [],
+        "topics": ["funding", "Series C"]
+      },
+      "topicScores": { "funding": 0.88, "tech": 0.5, "acquisitions": 0.15 }
+    },
+    "filterConfig": { "topics": [{ "topic": "funding", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-topic-004",
+    "category": "topic",
+    "scenario": "Earnings topic - clear match",
+    "item": {
+      "title": "Tesla quarterly earnings beat expectations",
+      "url": "https://cnbc.com/tesla-earnings",
+      "description": "EV maker reports strong Q3 results, stock rises.",
+      "sourceType": "rss",
+      "sourceId": "cnbc",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Tesla", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": ["earnings"]
+      },
+      "topicScores": { "earnings": 0.92, "tech": 0.4 }
+    },
+    "filterConfig": { "topics": [{ "topic": "earnings", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-topic-005",
+    "category": "topic",
+    "scenario": "Layoffs topic detection",
+    "item": {
+      "title": "Tech company announces 500 job cuts in restructuring",
+      "url": "https://bloomberg.com/layoffs",
+      "description": "Company reduces workforce amid economic headwinds.",
+      "sourceType": "rss",
+      "sourceId": "bloomberg",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["layoffs", "restructuring"]
+      },
+      "topicScores": { "layoffs": 0.85, "tech": 0.3 }
+    },
+    "filterConfig": { "topics": [{ "topic": "layoffs", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  }
+]

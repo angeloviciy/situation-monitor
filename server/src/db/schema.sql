@@ -68,6 +68,7 @@ CREATE TABLE items (
 
   entities JSONB DEFAULT '{"people": [], "organizations": [], "locations": [], "topics": []}',
   scores JSONB DEFAULT '{"relevance": 0, "urgency": 0, "freshness": 0}',
+  topic_scores JSONB DEFAULT '{}',  -- Topic classification scores: {"acquisitions": 0.85, "tech": 0.7}
 
   cluster_id TEXT REFERENCES clusters(id),
   is_cluster_primary BOOLEAN DEFAULT FALSE,

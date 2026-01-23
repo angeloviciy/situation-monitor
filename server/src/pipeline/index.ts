@@ -1,6 +1,7 @@
 import { RawItem, NormalizedItem, FilterStage, FilterContext, FeedConfig, PipelineStats } from '../types';
 import { normalizer } from './normalizer';
 import { entityExtractor } from './entity-extractor';
+import { topicClassifier } from './topic-classifier';
 import { clusterer } from './clusterer';
 import {
   dedupFilter,
@@ -38,10 +39,15 @@ export class Pipeline {
       // Stage 2: Blocklist [FILTER] - ~10μs, catches spam
       blocklistFilter,
 
-      // Stage 3: Entity Extraction [ENRICH] - ~1ms, required for NLP rules
+      // Stage 3: Entity Extraction [ENRICH] - ~2-3ms, required for NLP rules
+      // Now includes geo normalization and entity typing
       entityExtractor,
 
-      // Stage 4: NLP Rules [FILTER] - ~1ms, applies user preferences
+      // Stage 3.5: Topic Classification [ENRICH] - ~1ms, scores topics
+      topicClassifier,
+
+      // Stage 4: NLP Rules [FILTER] - ~1-2ms, applies user preferences
+      // Now uses synonym expansion, geo hierarchy, topic scores, entity types
       nlpRulesFilter,
 
       // Stage 5: Clustering [ENRICH] - ~5ms, groups related articles
@@ -198,5 +204,12 @@ export const pipeline = new Pipeline();
 // Re-export components
 export { normalizer } from './normalizer';
 export { entityExtractor } from './entity-extractor';
+export { topicClassifier } from './topic-classifier';
 export { clusterer } from './clusterer';
 export * from './filters';
+
+// Re-export semantic filter primitives
+export { expandKeywords, getSynonymGroups, addSynonymGroup } from './query-expander';
+export { normalizeLocation, expandLocationFilter, matchesLocationFilter, getKnownLocations, addLocationAlias } from './geo-normalizer';
+export { typeEntity, typeEntities, filterByType, hasEntityType, getKnownEntities } from './entity-typer';
+export { classifyTopics, getTopTopics, getAvailableTopics } from './topic-classifier';

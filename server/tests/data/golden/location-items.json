@@ -2,6 +2,7 @@
   {
     "id": "golden-location-001",
     "category": "location",
+    "scenario": "US capital with political context",
     "item": {
       "title": "White House announces new AI policy",
       "url": "https://whitehouse.gov/briefings/tech-policy",
@@ -10,10 +11,16 @@
       "sourceId": "whitehouse",
       "entities": {
         "people": ["Joe Biden"],
-        "organizations": ["White House"],
-        "locations": ["Washington", "United States"],
+        "organizations": [
+          { "name": "White House", "type": "government", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Washington", "canonical": "Washington D.C.", "id": "washington_dc", "hierarchy": ["washington_dc", "usa"] },
+          { "raw": "United States", "canonical": "United States", "id": "usa", "hierarchy": ["usa"] }
+        ],
         "topics": ["technology", "policy"]
-      }
+      },
+      "topicScores": { "politics": 0.8, "tech": 0.6, "regulation": 0.5 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -23,6 +30,7 @@
   {
     "id": "golden-location-002",
     "category": "location",
+    "scenario": "Bay Area tech expansion with multiple companies",
     "item": {
       "title": "Tech giants open AI research offices in Silicon Valley",
       "url": "https://siliconvalley.com/tech-expansion",
@@ -31,10 +39,18 @@
       "sourceId": "siliconvalley",
       "entities": {
         "people": [],
-        "organizations": ["Meta", "Google", "Apple"],
-        "locations": ["Silicon Valley", "San Francisco"],
+        "organizations": [
+          { "name": "Meta", "type": "enterprise", "confidence": 0.95 },
+          { "name": "Google", "type": "enterprise", "confidence": 0.95 },
+          { "name": "Apple", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Silicon Valley", "canonical": "Silicon Valley", "id": "silicon_valley", "hierarchy": ["silicon_valley", "bay_area", "california", "usa"] },
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
         "topics": ["technology", "business"]
-      }
+      },
+      "topicScores": { "tech": 0.8, "earnings": 0.2 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -44,6 +60,7 @@
   {
     "id": "golden-location-003",
     "category": "location",
+    "scenario": "UK/Europe startup funding",
     "item": {
       "title": "London startup raises $100M for AI research",
       "url": "https://uktech.com/london-ai-startup",
@@ -53,9 +70,14 @@
       "entities": {
         "people": [],
         "organizations": [],
-        "locations": ["London", "UK", "Europe"],
+        "locations": [
+          { "raw": "London", "canonical": "London", "id": "london", "hierarchy": ["london", "england", "uk", "europe"] },
+          { "raw": "UK", "canonical": "United Kingdom", "id": "uk", "hierarchy": ["uk", "europe"] },
+          { "raw": "Europe", "canonical": "Europe", "id": "europe", "hierarchy": ["europe"] }
+        ],
         "topics": ["AI", "startups"]
-      }
+      },
+      "topicScores": { "funding": 0.85, "tech": 0.7 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -65,6 +87,7 @@
   {
     "id": "golden-location-004",
     "category": "location",
+    "scenario": "Asia/Japan tech conference",
     "item": {
       "title": "Tokyo tech conference announces AI keynote speakers",
       "url": "https://techconf.jp/speakers",
@@ -74,9 +97,13 @@
       "entities": {
         "people": [],
         "organizations": [],
-        "locations": ["Tokyo", "Japan"],
+        "locations": [
+          { "raw": "Tokyo", "canonical": "Tokyo", "id": "tokyo", "hierarchy": ["tokyo", "japan", "asia"] },
+          { "raw": "Japan", "canonical": "Japan", "id": "japan", "hierarchy": ["japan", "asia"] }
+        ],
         "topics": ["conference", "AI"]
-      }
+      },
+      "topicScores": { "tech": 0.6 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -86,6 +113,7 @@
   {
     "id": "golden-location-005",
     "category": "location",
+    "scenario": "Pacific Northwest tech collaboration",
     "item": {
       "title": "New AI lab opens in Seattle",
       "url": "https://seattletimes.com/ai-lab",
@@ -94,10 +122,17 @@
       "sourceId": "seattletimes",
       "entities": {
         "people": [],
-        "organizations": ["Amazon", "Microsoft"],
-        "locations": ["Seattle", "Washington"],
+        "organizations": [
+          { "name": "Amazon", "type": "enterprise", "confidence": 0.95 },
+          { "name": "Microsoft", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Seattle", "canonical": "Seattle", "id": "seattle", "hierarchy": ["seattle", "washington", "usa"] },
+          { "raw": "Washington", "canonical": "Washington", "id": "washington", "hierarchy": ["washington", "usa"] }
+        ],
         "topics": ["AI", "research"]
-      }
+      },
+      "topicScores": { "tech": 0.8 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -107,6 +142,7 @@
   {
     "id": "golden-location-006",
     "category": "location",
+    "scenario": "Generic tech article with no AI keywords - should reject",
     "item": {
       "title": "Generic tech article with no AI mentioned",
       "url": "https://techblog.com/generic-article",
@@ -118,7 +154,8 @@
         "organizations": [],
         "locations": [],
         "topics": ["software"]
-      }
+      },
+      "topicScores": { "tech": 0.4 }
     },
     "expectedOutcome": {
       "decision": "reject",
@@ -129,6 +166,7 @@
   {
     "id": "golden-location-007",
     "category": "location",
+    "scenario": "California state-level policy",
     "item": {
       "title": "California passes new AI data privacy law",
       "url": "https://govtech.com/california-privacy",
@@ -138,9 +176,14 @@
       "entities": {
         "people": [],
         "organizations": [],
-        "locations": ["California", "Sacramento", "United States"],
+        "locations": [
+          { "raw": "California", "canonical": "California", "id": "california", "hierarchy": ["california", "usa"] },
+          { "raw": "Sacramento", "canonical": "Sacramento", "id": "sacramento", "hierarchy": ["sacramento", "california", "usa"] },
+          { "raw": "United States", "canonical": "United States", "id": "usa", "hierarchy": ["usa"] }
+        ],
         "topics": ["privacy", "legislation"]
-      }
+      },
+      "topicScores": { "regulation": 0.8, "politics": 0.6, "tech": 0.4 }
     },
     "expectedOutcome": {
       "decision": "pass",
@@ -150,6 +193,7 @@
   {
     "id": "golden-location-008",
     "category": "location",
+    "scenario": "Texas emerging tech hub",
     "item": {
       "title": "Austin emerges as new AI tech hub",
       "url": "https://texastribune.com/austin-tech",
@@ -159,9 +203,14 @@
       "entities": {
         "people": [],
         "organizations": [],
-        "locations": ["Austin", "Texas", "United States"],
+        "locations": [
+          { "raw": "Austin", "canonical": "Austin", "id": "austin", "hierarchy": ["austin", "texas", "usa"] },
+          { "raw": "Texas", "canonical": "Texas", "id": "texas", "hierarchy": ["texas", "usa"] },
+          { "raw": "United States", "canonical": "United States", "id": "usa", "hierarchy": ["usa"] }
+        ],
         "topics": ["technology", "business"]
-      }
+      },
+      "topicScores": { "tech": 0.7 }
     },
     "expectedOutcome": {
       "decision": "pass",

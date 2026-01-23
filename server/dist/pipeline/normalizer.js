@@ -94,10 +94,11 @@ class Normalizer {
             publishedAt,
             fetchedAt: now,
             // Entities will be populated by Stage 3 (Entity Extraction)
+            // Now includes TypedEntity[] for orgs and NormalizedLocation[] for locations
             entities: {
                 people: [],
-                organizations: [],
-                locations: [],
+                organizations: [], // Will be TypedEntity[] after entity extraction
+                locations: [], // Will be NormalizedLocation[] after entity extraction
                 topics: [],
             },
             scores: {
@@ -105,6 +106,8 @@ class Normalizer {
                 urgency: 0, // Will be calculated by filters
                 freshness,
             },
+            // Topic scores will be populated by Stage 3.5 (Topic Classification)
+            topicScores: {},
             clusterId: null,
             isClusterPrimary: false,
             filterDecision: 'pass', // Starts as pass, filters may change

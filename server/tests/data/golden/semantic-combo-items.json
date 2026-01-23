@@ -1,0 +1,197 @@
+[
+  {
+    "id": "semantic-pass-001",
+    "category": "semantic-combo",
+    "scenario": "Exact match - all criteria explicit",
+    "item": {
+      "title": "Stripe acquires payments startup in San Francisco for $500M",
+      "url": "https://techcrunch.com/stripe-acquisition",
+      "description": "Fintech giant Stripe completes acquisition of payments startup PayFlow.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Stripe", "type": "startup", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["acquisition", "fintech"]
+      },
+      "topicScores": { "acquisitions": 0.86, "funding": 0.2, "tech": 0.5 }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "exact_match"
+    }
+  },
+  {
+    "id": "semantic-pass-002",
+    "category": "semantic-combo",
+    "scenario": "Synonym match - buyout=acquisition, Palo Alto in SV hierarchy",
+    "item": {
+      "title": "Fintech unicorn buys small payment processor in Palo Alto",
+      "url": "https://bloomberg.com/fintech-buyout",
+      "description": "Major fintech company completes buyout of local payments firm.",
+      "sourceType": "rss",
+      "sourceId": "bloomberg",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Fintech unicorn", "type": "startup", "confidence": 0.7 }
+        ],
+        "locations": [
+          { "raw": "Palo Alto", "canonical": "Palo Alto", "id": "palo_alto", "hierarchy": ["palo_alto", "silicon_valley", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["buyout", "fintech"]
+      },
+      "topicScores": { "acquisitions": 0.75, "tech": 0.6 }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "synonym_match:buyout->acquisition"
+    }
+  },
+  {
+    "id": "semantic-pass-003",
+    "category": "semantic-combo",
+    "scenario": "Implied entity type - startup implied by Series A context",
+    "item": {
+      "title": "Series A startup acquired by tech giant in Mountain View deal",
+      "url": "https://venturebeat.com/mv-deal",
+      "description": "Early-stage startup gets acquired just 18 months after Series A round.",
+      "sourceType": "rss",
+      "sourceId": "venturebeat",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "tech giant", "type": "enterprise", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "Mountain View", "canonical": "Mountain View", "id": "mountain_view", "hierarchy": ["mountain_view", "silicon_valley", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["acquisition", "Series A"]
+      },
+      "topicScores": { "acquisitions": 0.82, "funding": 0.4 }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "context_implies_startup"
+    }
+  },
+  {
+    "id": "semantic-pass-004",
+    "category": "semantic-combo",
+    "scenario": "Target is startup - Google (enterprise) acquires startup",
+    "note": "Should pass because TARGET is relevant even if acquirer is enterprise",
+    "item": {
+      "title": "Google acquires AI startup DeepMind-competitor in San Jose",
+      "url": "https://reuters.com/google-ai-acquisition",
+      "description": "Search giant Google completes acquisition of promising AI startup.",
+      "sourceType": "rss",
+      "sourceId": "reuters",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Google", "type": "enterprise", "confidence": 0.95 },
+          { "name": "AI startup", "type": "startup", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "San Jose", "canonical": "San Jose", "id": "san_jose", "hierarchy": ["san_jose", "silicon_valley", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["acquisition", "AI"]
+      },
+      "topicScores": { "acquisitions": 0.9, "tech": 0.8 }
+    },
+    "expectedOutcome": {
+      "decision": "pass",
+      "reason": "target_entity_is_startup"
+    }
+  },
+  {
+    "id": "semantic-reject-001",
+    "category": "semantic-combo",
+    "scenario": "Wrong location - correct topic but NYC not in Bay Area",
+    "item": {
+      "title": "Stripe acquires fintech startup in New York City",
+      "url": "https://techcrunch.com/stripe-nyc",
+      "description": "Stripe expands east coast presence with NYC acquisition.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Stripe", "type": "startup", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "New York City", "canonical": "New York City", "id": "new_york_city", "hierarchy": ["new_york_city", "new_york", "usa"] }
+        ],
+        "topics": ["acquisition", "fintech"]
+      },
+      "topicScores": { "acquisitions": 0.85 }
+    },
+    "filterConfig": { "locations": ["bay_area"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "location_not_in_hierarchy:bay_area"
+    }
+  },
+  {
+    "id": "semantic-reject-002",
+    "category": "semantic-combo",
+    "scenario": "Wrong topic - funding is not acquisition",
+    "item": {
+      "title": "Startup raises $50M Series B in San Francisco",
+      "url": "https://techcrunch.com/sf-funding",
+      "description": "San Francisco startup closes major funding round.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Startup", "type": "startup", "confidence": 0.9 }
+        ],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["funding", "Series B"]
+      },
+      "topicScores": { "funding": 0.9, "acquisitions": 0.1 }
+    },
+    "filterConfig": { "topics": [{ "topic": "acquisitions", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "topic_below_threshold:acquisitions"
+    }
+  },
+  {
+    "id": "semantic-reject-003",
+    "category": "semantic-combo",
+    "scenario": "Partial match only - location matches but no acquisition or startup",
+    "item": {
+      "title": "New restaurant opens in Silicon Valley tech hub",
+      "url": "https://eater.com/sv-restaurant",
+      "description": "Popular chef opens new dining spot catering to tech workers.",
+      "sourceType": "rss",
+      "sourceId": "eater",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "Silicon Valley", "canonical": "Silicon Valley", "id": "silicon_valley", "hierarchy": ["silicon_valley", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["restaurant", "food"]
+      },
+      "topicScores": { "acquisitions": 0.0, "tech": 0.2 }
+    },
+    "filterConfig": {
+      "includeKeywords": ["acquisition", "startup"],
+      "locations": ["bay_area"]
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "no_include_keyword"
+    }
+  }
+]

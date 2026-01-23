@@ -1,0 +1,21 @@
+{
+  "name": "topic-filter",
+  "description": "Test topic-based filtering with thresholds - acquisitions and funding topics",
+  "pipeline": {
+    "stages": ["Topic Classification", "NLP Rules"],
+    "dryRun": true
+  },
+  "dedup": { "enabled": false },
+  "blocklist": { "enabled": false },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": [],
+    "excludeKeywords": [],
+    "topics": [
+      { "topic": "acquisitions", "minScore": 0.5 },
+      { "topic": "funding", "minScore": 0.3 }
+    ]
+  },
+  "cluster": { "enabled": false },
+  "ai": { "enabled": false }
+}

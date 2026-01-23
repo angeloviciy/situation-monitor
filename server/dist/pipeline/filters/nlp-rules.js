@@ -1,9 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.nlpRulesFilter = exports.NlpRulesFilter = void 0;
+const query_expander_1 = require("../query-expander");
+const geo_normalizer_1 = require("../geo-normalizer");
+const entity_typer_1 = require("../entity-typer");
 // Stage 4: NLP Rules [FILTER]
 // Purpose: Apply user's keyword preferences and entity-based rules
-// Cost: ~1ms | Expected rejection: 30-50%
+// Now enhanced with: synonym expansion, geo hierarchy, topic scores, entity types
+// Cost: ~1-2ms | Expected rejection: 30-50%
 // Escalates ambiguous cases to AI tier
 class NlpRulesFilter {
     name = 'NLP Rules';
@@ -16,29 +20,29 @@ class NlpRulesFilter {
             return { decision: 'pass' };
         }
         const text = `${item.title} ${item.description || ''}`.toLowerCase();
-        // Check include/exclude keywords
+        // STEP 1: Expand keywords with synonyms
         const includeKeywords = feed.filters.includeKeywords || [];
+        const expandedInclude = (0, query_expander_1.expandKeywords)(includeKeywords);
         const excludeKeywords = feed.filters.excludeKeywords || [];
         let matchedInclude = null;
         let matchedExclude = null;
-        // Check if any include keyword matches
+        // Check if any expanded include keyword matches
         if (includeKeywords.length > 0) {
-            for (const kw of includeKeywords) {
+            for (const kw of expandedInclude) {
                 if (text.includes(kw.toLowerCase())) {
                     matchedInclude = kw;
                     break;
                 }
             }
         }
-        // Check if any exclude keyword matches
+        // Check if any exclude keyword matches (no expansion for excludes - be precise)
         for (const kw of excludeKeywords) {
             if (text.includes(kw.toLowerCase())) {
                 matchedExclude = kw;
                 break;
             }
         }
-        // Decision logic
-        // Case 1: Matches both include AND exclude - conflicting signals → AI decides
+        // STEP 2: Check for keyword conflicts
         if (matchedInclude && matchedExclude) {
             return {
                 decision: 'uncertain',
@@ -46,39 +50,72 @@ class NlpRulesFilter {
                 ambiguityReason: `Matches include keyword "${matchedInclude}" but also exclude keyword "${matchedExclude}"`,
             };
         }
-        // Case 2: Has include keywords defined but doesn't match any → reject
+        // STEP 3: Has include keywords defined but doesn't match any → reject
         if (includeKeywords.length > 0 && !matchedInclude) {
             return {
                 decision: 'reject',
                 reason: 'no_include_keyword',
             };
         }
-        // Case 3: Matches exclude keyword → reject
+        // STEP 4: Matches exclude keyword → reject
         if (matchedExclude) {
             return {
                 decision: 'reject',
                 reason: `excluded_keyword:${matchedExclude}`,
             };
         }
-        // Case 4: Location filter (if configured)
-        const locations = feed.filters.locations || [];
-        if (locations.length > 0) {
-            const itemLocations = item.entities.locations.map(l => l.toLowerCase());
-            const hasMatchingLocation = locations.some(loc => itemLocations.some(itemLoc => itemLoc.includes(loc.toLowerCase()) || loc.toLowerCase().includes(itemLoc)));
-            if (!hasMatchingLocation) {
+        // STEP 5: Location filter with geo hierarchy
+        const locationFilters = feed.filters.locations || [];
+        if (locationFilters.length > 0) {
+            const locationMatch = (0, geo_normalizer_1.matchesLocationFilter)(item.entities.locations, locationFilters);
+            if (!locationMatch.matches) {
                 // Check if any location is mentioned in text (entity extraction might have missed it)
-                const hasLocationInText = locations.some(loc => text.includes(loc.toLowerCase()));
+                const hasLocationInText = locationFilters.some(loc => text.includes(loc.toLowerCase()));
                 if (!hasLocationInText) {
                     // Truly no location match - but might be ambiguous
                     return {
                         decision: 'uncertain',
                         reason: 'location_unclear',
-                        ambiguityReason: `No clear location match for ${locations.join(', ')}`,
+                        ambiguityReason: `No clear location match for ${locationFilters.join(', ')}`,
                     };
                 }
             }
         }
-        // Case 5: Catch-all feed (no include keywords) - AI decides relevance
+        // STEP 6: Topic filters (NEW)
+        const topicFilters = feed.filters.topics || [];
+        for (const { topic, minScore } of topicFilters) {
+            const score = item.topicScores?.[topic] || 0;
+            if (score < minScore) {
+                // Topic below threshold - reject
+                return {
+                    decision: 'reject',
+                    reason: `topic_below_threshold:${topic}`,
+                };
+            }
+        }
+        // STEP 7: Entity type filters (NEW)
+        const entityTypeFilters = feed.filters.entityTypes || [];
+        if (entityTypeFilters.length > 0) {
+            const hasType = (0, entity_typer_1.hasEntityType)(item.entities.organizations, entityTypeFilters);
+            if (!hasType) {
+                // No matching entity types - could be ambiguous
+                const foundTypes = item.entities.organizations.map(e => e.type).filter(t => t !== 'unknown');
+                if (foundTypes.length === 0) {
+                    // No orgs found at all, might be ambiguous
+                    return {
+                        decision: 'uncertain',
+                        reason: 'entity_type_unclear',
+                        ambiguityReason: `Looking for ${entityTypeFilters.join('/')} but no clear organization types found`,
+                    };
+                }
+                // Has orgs but wrong types - reject
+                return {
+                    decision: 'reject',
+                    reason: `entity_type_mismatch:${foundTypes.join(',')}`,
+                };
+            }
+        }
+        // STEP 8: Catch-all feed (no include keywords) - AI decides relevance
         // Only for feeds with description (helps AI understand intent)
         if (includeKeywords.length === 0 && feed.description) {
             return {
@@ -89,8 +126,13 @@ class NlpRulesFilter {
         }
         // Calculate relevance score based on keyword density
         if (matchedInclude) {
-            const relevanceBoost = this.calculateKeywordRelevance(text, includeKeywords);
+            const relevanceBoost = this.calculateKeywordRelevance(text, expandedInclude);
             item.scores.relevance = Math.min(1, item.scores.relevance + relevanceBoost);
+        }
+        // Boost relevance based on topic scores
+        if (topicFilters.length > 0) {
+            const avgTopicScore = topicFilters.reduce((sum, { topic }) => sum + (item.topicScores?.[topic] || 0), 0) / topicFilters.length;
+            item.scores.relevance = Math.min(1, item.scores.relevance + avgTopicScore * 0.3);
         }
         // Check for urgency keywords (breaking news)
         const urgencyBoost = this.calculateUrgency(text);

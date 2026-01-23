@@ -1,0 +1,114 @@
+[
+  {
+    "id": "empty-001",
+    "category": "empty-null",
+    "scenario": "No entities extracted",
+    "item": {
+      "title": "Breaking news update",
+      "url": "https://news.example.com/breaking",
+      "description": "Developing story - details to follow.",
+      "sourceType": "rss",
+      "sourceId": "news",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": []
+      },
+      "topicScores": {}
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "reason": "no_entities_extracted"
+    }
+  },
+  {
+    "id": "empty-002",
+    "category": "empty-null",
+    "scenario": "Zero topic scores",
+    "item": {
+      "title": "Local news brief",
+      "url": "https://localnews.example.com/brief",
+      "description": "Community updates from around the neighborhood.",
+      "sourceType": "rss",
+      "sourceId": "localnews",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": []
+      },
+      "topicScores": { "acquisitions": 0, "funding": 0, "tech": 0 }
+    },
+    "filterConfig": { "topics": [{ "topic": "acquisitions", "minScore": 0.5 }] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "topic_below_threshold:acquisitions"
+    }
+  },
+  {
+    "id": "empty-003",
+    "category": "empty-null",
+    "scenario": "Missing topicScores field entirely",
+    "item": {
+      "title": "Article without topic classification",
+      "url": "https://blog.example.com/post",
+      "description": "Generic blog post about various topics."
+    },
+    "filterConfig": { "topics": [{ "topic": "tech", "minScore": 0.3 }] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "missing_topic_scores"
+    }
+  },
+  {
+    "id": "empty-004",
+    "category": "empty-null",
+    "scenario": "Empty entities with location filter",
+    "item": {
+      "title": "Weather forecast for the week",
+      "url": "https://weather.example.com/forecast",
+      "description": "Sunny skies expected through Friday.",
+      "sourceType": "rss",
+      "sourceId": "weather",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [],
+        "topics": ["weather"]
+      },
+      "topicScores": { "tech": 0 }
+    },
+    "filterConfig": { "locations": ["bay_area"] },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "reason": "no_location_entities"
+    }
+  },
+  {
+    "id": "empty-005",
+    "category": "empty-null",
+    "scenario": "Null values in entity arrays",
+    "item": {
+      "title": "Generic headline",
+      "url": "https://generic.example.com/article",
+      "description": "Some description.",
+      "sourceType": "rss",
+      "sourceId": "generic",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": []
+      }
+    },
+    "filterConfig": {
+      "includeKeywords": ["tech"],
+      "entityTypes": ["startup"]
+    },
+    "expectedOutcome": {
+      "decision": "reject",
+      "reason": "no_match"
+    }
+  }
+]

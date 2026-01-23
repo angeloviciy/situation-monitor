@@ -11,10 +11,28 @@ export interface RawItem {
     categories?: string[];
     rawData?: Record<string, unknown>;
 }
+export interface TypedEntity {
+    name: string;
+    type: 'startup' | 'enterprise' | 'government' | 'nonprofit' | 'media' | 'unknown';
+    confidence: number;
+}
+export interface NormalizedLocation {
+    raw: string;
+    canonical: string;
+    id: string;
+    hierarchy: string[];
+    coordinates?: {
+        lat: number;
+        lon: number;
+    };
+}
+export interface TopicScores {
+    [topic: string]: number;
+}
 export interface Entities {
     people: string[];
-    organizations: string[];
-    locations: string[];
+    organizations: TypedEntity[];
+    locations: NormalizedLocation[];
     topics: string[];
 }
 export interface Scores {
@@ -34,6 +52,7 @@ export interface NormalizedItem {
     fetchedAt: Date;
     entities: Entities;
     scores: Scores;
+    topicScores: TopicScores;
     clusterId: string | null;
     isClusterPrimary: boolean;
     filterDecision: FilterDecision;
@@ -65,11 +84,17 @@ export interface FeedSource {
     url: string;
     enabled: boolean;
 }
+export interface TopicFilter {
+    topic: string;
+    minScore: number;
+}
 export interface FeedFilters {
     includeKeywords: string[];
     excludeKeywords: string[];
     locations?: string[];
     maxAge?: number;
+    topics?: TopicFilter[];
+    entityTypes?: string[];
 }
 export interface FeedDisplay {
     refreshInterval: number;

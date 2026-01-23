@@ -68,6 +68,21 @@ class AiArbiterFilter {
         }
     }
     async classifyItem(item, feed) {
+        // Format topic filters if present
+        const topicFiltersStr = feed.filters.topics?.length
+            ? feed.filters.topics.map((t) => `${t.topic} (min ${t.minScore})`).join(', ')
+            : 'none';
+        // Format entity type filters if present
+        const entityTypesStr = feed.filters.entityTypes?.length
+            ? feed.filters.entityTypes.join(', ')
+            : 'any';
+        // Format topic scores
+        const topicScoresStr = item.topicScores
+            ? Object.entries(item.topicScores)
+                .filter(([, score]) => score > 0.3)
+                .map(([topic, score]) => `${topic}: ${score}`)
+                .join(', ') || 'none significant'
+            : 'not classified';
         const prompt = `You are filtering news for a feed called "${feed.name}"${feed.description ? ` about: "${feed.description}"` : ''}.
 
 Article:
@@ -75,18 +90,23 @@ Article:
 - Description: ${item.description || 'N/A'}
 - Source: ${item.sourceId}
 - Entities found: ${this.formatEntities(item.entities)}
+- Topic scores: ${topicScoresStr}
 
-User preferences:
-- Include topics: ${feed.filters.includeKeywords?.join(', ') || 'any'}
-- Exclude topics: ${feed.filters.excludeKeywords?.join(', ') || 'none'}
+User filter preferences:
+- Include keywords: ${feed.filters.includeKeywords?.join(', ') || 'any'}
+- Exclude keywords: ${feed.filters.excludeKeywords?.join(', ') || 'none'}
 - Locations: ${feed.filters.locations?.join(', ') || 'any'}
+- Required topics: ${topicFiltersStr}
+- Required entity types: ${entityTypesStr}
 
 This item was flagged as ambiguous because: ${item.ambiguityReason || 'unclear'}
 
-Is this article relevant to this feed? Consider:
-1. Does it match the feed's topic/purpose?
-2. Would users of this feed want to see this?
-3. If there are conflicting signals, which is stronger?
+Consider:
+1. Does the article match the required topics above the threshold?
+2. Are the entities of the required types (startup, enterprise, government)?
+3. Is the location relevant even if not explicitly mentioned (e.g., Silicon Valley implies tech/startups)?
+4. For keyword conflicts, which signal is stronger in context?
+5. Would users of this feed want to see this article?
 
 Respond with ONLY valid JSON (no markdown, no explanation):
 {"relevant": true, "confidence": 0.85, "reason": "brief explanation"}`;
@@ -129,10 +149,14 @@ Respond with ONLY valid JSON (no markdown, no explanation):
             parts.push(`People: ${entities.people.join(', ')}`);
         }
         if (entities.organizations.length > 0) {
-            parts.push(`Orgs: ${entities.organizations.join(', ')}`);
+            // Format typed organizations: "Stripe (startup), Google (enterprise)"
+            const orgsFormatted = entities.organizations.map(org => org.type !== 'unknown' ? `${org.name} (${org.type})` : org.name).join(', ');
+            parts.push(`Orgs: ${orgsFormatted}`);
         }
         if (entities.locations.length > 0) {
-            parts.push(`Locations: ${entities.locations.join(', ')}`);
+            // Format normalized locations: "San Francisco (bay_area/california/usa)"
+            const locsFormatted = entities.locations.map(loc => loc.hierarchy.length > 1 ? `${loc.canonical} (${loc.hierarchy.slice(1).join('/')})` : loc.canonical).join(', ');
+            parts.push(`Locations: ${locsFormatted}`);
         }
         return parts.length > 0 ? parts.join('; ') : 'None extracted';
     }

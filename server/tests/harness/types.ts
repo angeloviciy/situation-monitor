@@ -1,27 +1,57 @@
 // Test harness types
 
-import { NormalizedItem, FilterDecision, FilterTier } from '../../src/types';
+import { NormalizedItem, FilterDecision, FilterTier, TypedEntity, NormalizedLocation, TopicScores, TopicFilter } from '../../src/types';
+
+// Extended category types for semantic filter testing
+export type GoldenItemCategory =
+  | 'dedup'
+  | 'blocklist'
+  | 'keyword'
+  | 'location'
+  | 'cluster'
+  | 'ai-arbiter'
+  | 'edge-case'
+  // New semantic filter categories
+  | 'semantic-combo'
+  | 'near-miss'
+  | 'ambiguous'
+  | 'empty-null'
+  | 'topic'
+  | 'entity-type'
+  | 'geo-hierarchy';
 
 export interface GoldenItem {
   id: string;
-  category: 'dedup' | 'blocklist' | 'keyword' | 'location' | 'cluster' | 'ai-arbiter' | 'edge-case';
+  category: GoldenItemCategory;
+  scenario?: string;  // Description of test case for documentation
+  note?: string;      // Additional notes about expected behavior
   item: {
     title: string;
-    url: string;
+    url?: string;     // Made optional for simpler test cases
     description?: string;
     sourceType?: 'rss' | 'gdelt' | 'reddit' | 'twitter' | 'scraper';
     sourceId?: string;
     publishedAt?: string;
-    // Pre-populated entities for testing location/cluster filters
+    // Pre-populated entities for testing - supports both old (string[]) and new formats
     entities?: {
       people?: string[];
-      organizations?: string[];
-      locations?: string[];
+      organizations?: (string | TypedEntity)[];     // Supports both formats for backward compat
+      locations?: (string | NormalizedLocation)[];  // Supports both formats for backward compat
       topics?: string[];
     };
+    // Topic classification scores
+    topicScores?: TopicScores;
     // Pre-assigned cluster info for cluster dedup tests
     clusterId?: string;
     isClusterPrimary?: boolean;
+  };
+  // Optional per-item filter config for testing specific filter combinations
+  filterConfig?: {
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    locations?: string[];
+    topics?: TopicFilter[];
+    entityTypes?: string[];
   };
   expectedOutcome: {
     decision: FilterDecision;
@@ -56,6 +86,9 @@ export interface FilterConfig {
     excludeKeywords?: string[];
     locations?: string[];
     maxAge?: number;
+    // Semantic filter primitives
+    topics?: TopicFilter[];
+    entityTypes?: string[];
   };
   cluster?: {
     enabled: boolean;

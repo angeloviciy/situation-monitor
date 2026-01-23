@@ -14,6 +14,7 @@ import { BlocklistFilter } from '../../src/pipeline/filters/blocklist';
 import { NlpRulesFilter } from '../../src/pipeline/filters/nlp-rules';
 import { ClusterDedupFilter } from '../../src/pipeline/filters/cluster-dedup';
 import { entityExtractor } from '../../src/pipeline/entity-extractor';
+import { topicClassifier } from '../../src/pipeline/topic-classifier';
 import { FilterConfig, ItemTrace, StageStats, GoldenItem } from './types';
 
 interface PipelineRunResult {
@@ -116,13 +117,13 @@ export class TestPipelineRunner {
     const stages = this.buildStages();
 
     // Normalize items
-    let items = normalizer.normalizeMany(rawItems);
+    const allItems = normalizer.normalizeMany(rawItems);
 
     // Track which golden items have pre-assigned entities/cluster info
-    this.applyGoldenOverrides(items, rawItems);
+    this.applyGoldenOverrides(allItems, rawItems);
 
     // Initialize traces
-    for (const item of items) {
+    for (const item of allItems) {
       this.traces.set(item.id, {
         itemId: item.id,
         title: item.title,
@@ -135,6 +136,9 @@ export class TestPipelineRunner {
     const context: FilterContext = { feed: this.feed };
     const skipStages = new Set(this.config.pipeline?.skipStages || []);
 
+    // Track items still being processed (non-rejected)
+    let activeItems = [...allItems];
+
     for (const stage of stages) {
       if (skipStages.has(stage.name)) {
         continue;
@@ -144,9 +148,9 @@ export class TestPipelineRunner {
       let passCount = 0;
       let rejectCount = 0;
       let uncertainCount = 0;
-      const processed: NormalizedItem[] = [];
+      const stillActive: NormalizedItem[] = [];
 
-      for (const item of items) {
+      for (const item of activeItems) {
         // Skip already rejected
         if (item.filterDecision === 'reject') {
           continue;
@@ -172,15 +176,16 @@ export class TestPipelineRunner {
           trace.finalDecision = 'reject';
           trace.finalReason = result.reason;
           rejectCount++;
+          // Note: rejected items are NOT added to stillActive, but they remain in allItems
         } else if (result.decision === 'uncertain') {
           item.filterDecision = 'uncertain';
           item.filterReason = result.reason || null;
           item.ambiguityReason = result.ambiguityReason;
           uncertainCount++;
-          processed.push(item);
+          stillActive.push(item);
         } else {
           passCount++;
-          processed.push(item);
+          stillActive.push(item);
         }
       }
 
@@ -188,26 +193,29 @@ export class TestPipelineRunner {
       this.stats.set(stage.name, {
         stage: stage.name,
         tier: stage.tier,
-        inputCount: items.length,
+        inputCount: activeItems.length,
         passCount,
         rejectCount,
         uncertainCount,
         durationMs: Date.now() - stageStart,
       });
 
-      items = processed;
+      activeItems = stillActive;
     }
 
     // Final pass - resolve uncertain as pass
-    for (const item of items) {
+    // In real scenario, uncertain items would go to AI Arbiter
+    // If AI is disabled/unavailable, they default to pass (fail-open)
+    for (const item of allItems) {
       if (item.filterDecision === 'uncertain') {
         item.filterDecision = 'pass';
         item.filterReason = 'uncertain_defaulted_to_pass';
       }
     }
 
+    // Return ALL items (including rejected) so tests can validate outcomes
     return {
-      items,
+      items: allItems,
       traces: this.traces,
       stats: Array.from(this.stats.values()),
       durationMs: Date.now() - startTime,
@@ -314,6 +322,20 @@ export class TestPipelineRunner {
         };
       }
 
+      case 'Topic Classification': {
+        return {
+          name,
+          tier: 'nlp',
+          process: async (item, ctx) => {
+            // Skip if topicScores already set (from golden item)
+            if (item.topicScores && Object.keys(item.topicScores).length > 0) {
+              return { decision: 'pass' };
+            }
+            return topicClassifier.process(item, ctx);
+          }
+        };
+      }
+
       default:
         console.warn(`Unknown stage: ${name}`);
         return null;
@@ -341,14 +363,38 @@ export class TestPipelineRunner {
     for (let i = 0; i < items.length; i++) {
       const raw = rawItems[i] as any; // May have extra golden properties
 
-      // Apply pre-defined entities
+      // Apply pre-defined entities (handles both old string[] and new TypedEntity/NormalizedLocation formats)
       if (raw._goldenEntities) {
+        const entities = raw._goldenEntities;
+
+        // Process organizations - convert strings to TypedEntity if needed
+        const organizations = (entities.organizations || []).map((org: any) => {
+          if (typeof org === 'string') {
+            return { name: org, type: 'unknown', confidence: 0.5 };
+          }
+          return org;
+        });
+
+        // Process locations - convert strings to NormalizedLocation if needed
+        const locations = (entities.locations || []).map((loc: any) => {
+          if (typeof loc === 'string') {
+            const id = loc.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            return { raw: loc, canonical: loc, id, hierarchy: [id] };
+          }
+          return loc;
+        });
+
         items[i].entities = {
-          people: raw._goldenEntities.people || [],
-          organizations: raw._goldenEntities.organizations || [],
-          locations: raw._goldenEntities.locations || [],
-          topics: raw._goldenEntities.topics || [],
+          people: entities.people || [],
+          organizations,
+          locations,
+          topics: entities.topics || [],
         };
+      }
+
+      // Apply pre-defined topic scores
+      if (raw._goldenTopicScores) {
+        items[i].topicScores = raw._goldenTopicScores;
       }
 
       // Apply pre-assigned cluster info
@@ -385,19 +431,94 @@ export class TestPipelineRunner {
   }
 }
 
-export function goldenToRawWithMetadata(golden: GoldenItem): RawItem & { _goldenId: string; _goldenEntities?: any; _goldenClusterId?: string | null; _goldenIsClusterPrimary?: boolean } {
+export function goldenToRawWithMetadata(golden: GoldenItem): RawItem & {
+  _goldenId: string;
+  _goldenEntities?: any;
+  _goldenTopicScores?: Record<string, number>;
+  _goldenClusterId?: string | null;
+  _goldenIsClusterPrimary?: boolean;
+  _goldenFilterConfig?: GoldenItem['filterConfig'];
+} {
   return {
     sourceType: golden.item.sourceType || 'rss',
     sourceId: golden.item.sourceId || 'test',
-    url: golden.item.url,
+    url: golden.item.url || `https://test.example.com/${golden.id}`,
     title: golden.item.title,
     description: golden.item.description || undefined,
     publishedAt: golden.item.publishedAt ? new Date(golden.item.publishedAt) : undefined,
     _goldenId: golden.id,
     _goldenEntities: golden.item.entities,
+    _goldenTopicScores: golden.item.topicScores,
     _goldenClusterId: golden.item.clusterId,
     _goldenIsClusterPrimary: golden.item.isClusterPrimary,
+    _goldenFilterConfig: golden.filterConfig,
   };
+}
+
+/**
+ * Run a single golden item through the pipeline with its own filter config
+ * This allows per-item filter configurations for precise testing
+ */
+export async function runGoldenItemWithConfig(
+  golden: GoldenItem,
+  baseConfig: FilterConfig,
+  baseFeed: FeedConfig
+): Promise<{ item: NormalizedItem; trace: ItemTrace }> {
+  // Merge golden item's filterConfig with base feed
+  const feed = { ...baseFeed };
+  if (golden.filterConfig) {
+    feed.filters = {
+      ...feed.filters,
+      includeKeywords: golden.filterConfig.includeKeywords ?? feed.filters.includeKeywords,
+      excludeKeywords: golden.filterConfig.excludeKeywords ?? feed.filters.excludeKeywords,
+      locations: golden.filterConfig.locations ?? feed.filters.locations,
+      topics: golden.filterConfig.topics ?? feed.filters.topics,
+      entityTypes: golden.filterConfig.entityTypes ?? feed.filters.entityTypes,
+    };
+  }
+
+  const rawItem = goldenToRawWithMetadata(golden);
+  const runner = new TestPipelineRunner(baseConfig, feed);
+  const result = await runner.run([rawItem]);
+
+  const item = result.items[0] || {
+    id: golden.id,
+    filterDecision: 'pass',
+    filterReason: null,
+    filterTier: null,
+  } as NormalizedItem;
+
+  const trace = result.traces.get(golden.id) || {
+    itemId: golden.id,
+    title: golden.item.title,
+    stages: [],
+    finalDecision: 'pass',
+  };
+
+  return { item, trace };
+}
+
+/**
+ * Run multiple golden items, each with their own filter config if specified
+ */
+export async function runGoldenItemsWithConfigs(
+  goldenItems: GoldenItem[],
+  baseConfig: FilterConfig,
+  baseFeed: FeedConfig
+): Promise<{
+  items: Map<string, NormalizedItem>;
+  traces: Map<string, ItemTrace>;
+}> {
+  const items = new Map<string, NormalizedItem>();
+  const traces = new Map<string, ItemTrace>();
+
+  for (const golden of goldenItems) {
+    const { item, trace } = await runGoldenItemWithConfig(golden, baseConfig, baseFeed);
+    items.set(golden.id, item);
+    traces.set(golden.id, trace);
+  }
+
+  return { items, traces };
 }
 
 // Convert source items to ensure dates are proper Date objects

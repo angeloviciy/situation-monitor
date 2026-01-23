@@ -14,9 +14,10 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.clusterer = exports.entityExtractor = exports.normalizer = exports.pipeline = exports.Pipeline = void 0;
+exports.getAvailableTopics = exports.getTopTopics = exports.classifyTopics = exports.getKnownEntities = exports.hasEntityType = exports.filterByType = exports.typeEntities = exports.typeEntity = exports.addLocationAlias = exports.getKnownLocations = exports.matchesLocationFilter = exports.expandLocationFilter = exports.normalizeLocation = exports.addSynonymGroup = exports.getSynonymGroups = exports.expandKeywords = exports.clusterer = exports.topicClassifier = exports.entityExtractor = exports.normalizer = exports.pipeline = exports.Pipeline = void 0;
 const normalizer_1 = require("./normalizer");
 const entity_extractor_1 = require("./entity-extractor");
+const topic_classifier_1 = require("./topic-classifier");
 const clusterer_1 = require("./clusterer");
 const filters_1 = require("./filters");
 const postgres_1 = require("../db/postgres");
@@ -29,9 +30,13 @@ class Pipeline {
             filters_1.dedupFilter,
             // Stage 2: Blocklist [FILTER] - ~10μs, catches spam
             filters_1.blocklistFilter,
-            // Stage 3: Entity Extraction [ENRICH] - ~1ms, required for NLP rules
+            // Stage 3: Entity Extraction [ENRICH] - ~2-3ms, required for NLP rules
+            // Now includes geo normalization and entity typing
             entity_extractor_1.entityExtractor,
-            // Stage 4: NLP Rules [FILTER] - ~1ms, applies user preferences
+            // Stage 3.5: Topic Classification [ENRICH] - ~1ms, scores topics
+            topic_classifier_1.topicClassifier,
+            // Stage 4: NLP Rules [FILTER] - ~1-2ms, applies user preferences
+            // Now uses synonym expansion, geo hierarchy, topic scores, entity types
             filters_1.nlpRulesFilter,
             // Stage 5: Clustering [ENRICH] - ~5ms, groups related articles
             clusterer_1.clusterer,
@@ -161,7 +166,30 @@ var normalizer_2 = require("./normalizer");
 Object.defineProperty(exports, "normalizer", { enumerable: true, get: function () { return normalizer_2.normalizer; } });
 var entity_extractor_2 = require("./entity-extractor");
 Object.defineProperty(exports, "entityExtractor", { enumerable: true, get: function () { return entity_extractor_2.entityExtractor; } });
+var topic_classifier_2 = require("./topic-classifier");
+Object.defineProperty(exports, "topicClassifier", { enumerable: true, get: function () { return topic_classifier_2.topicClassifier; } });
 var clusterer_2 = require("./clusterer");
 Object.defineProperty(exports, "clusterer", { enumerable: true, get: function () { return clusterer_2.clusterer; } });
 __exportStar(require("./filters"), exports);
+// Re-export semantic filter primitives
+var query_expander_1 = require("./query-expander");
+Object.defineProperty(exports, "expandKeywords", { enumerable: true, get: function () { return query_expander_1.expandKeywords; } });
+Object.defineProperty(exports, "getSynonymGroups", { enumerable: true, get: function () { return query_expander_1.getSynonymGroups; } });
+Object.defineProperty(exports, "addSynonymGroup", { enumerable: true, get: function () { return query_expander_1.addSynonymGroup; } });
+var geo_normalizer_1 = require("./geo-normalizer");
+Object.defineProperty(exports, "normalizeLocation", { enumerable: true, get: function () { return geo_normalizer_1.normalizeLocation; } });
+Object.defineProperty(exports, "expandLocationFilter", { enumerable: true, get: function () { return geo_normalizer_1.expandLocationFilter; } });
+Object.defineProperty(exports, "matchesLocationFilter", { enumerable: true, get: function () { return geo_normalizer_1.matchesLocationFilter; } });
+Object.defineProperty(exports, "getKnownLocations", { enumerable: true, get: function () { return geo_normalizer_1.getKnownLocations; } });
+Object.defineProperty(exports, "addLocationAlias", { enumerable: true, get: function () { return geo_normalizer_1.addLocationAlias; } });
+var entity_typer_1 = require("./entity-typer");
+Object.defineProperty(exports, "typeEntity", { enumerable: true, get: function () { return entity_typer_1.typeEntity; } });
+Object.defineProperty(exports, "typeEntities", { enumerable: true, get: function () { return entity_typer_1.typeEntities; } });
+Object.defineProperty(exports, "filterByType", { enumerable: true, get: function () { return entity_typer_1.filterByType; } });
+Object.defineProperty(exports, "hasEntityType", { enumerable: true, get: function () { return entity_typer_1.hasEntityType; } });
+Object.defineProperty(exports, "getKnownEntities", { enumerable: true, get: function () { return entity_typer_1.getKnownEntities; } });
+var topic_classifier_3 = require("./topic-classifier");
+Object.defineProperty(exports, "classifyTopics", { enumerable: true, get: function () { return topic_classifier_3.classifyTopics; } });
+Object.defineProperty(exports, "getTopTopics", { enumerable: true, get: function () { return topic_classifier_3.getTopTopics; } });
+Object.defineProperty(exports, "getAvailableTopics", { enumerable: true, get: function () { return topic_classifier_3.getAvailableTopics; } });
 //# sourceMappingURL=index.js.map

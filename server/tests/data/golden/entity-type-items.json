@@ -1,0 +1,161 @@
+[
+  {
+    "id": "golden-entitytype-001",
+    "category": "entity-type",
+    "scenario": "Startup match - Stripe is known startup",
+    "item": {
+      "title": "Stripe raises $500M in Series H funding round",
+      "url": "https://techcrunch.com/stripe-funding",
+      "description": "Payments giant continues growth with latest funding.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Stripe", "type": "startup", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["funding"]
+      },
+      "topicScores": { "funding": 0.9, "tech": 0.6 }
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-entitytype-002",
+    "category": "entity-type",
+    "scenario": "Enterprise mismatch - Google when filtering for startups",
+    "item": {
+      "title": "Google reports record quarterly earnings",
+      "url": "https://reuters.com/google-earnings",
+      "description": "Search giant exceeds analyst expectations.",
+      "sourceType": "rss",
+      "sourceId": "reuters",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Google", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": ["earnings"]
+      },
+      "topicScores": { "earnings": 0.88, "tech": 0.6 }
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp"
+    }
+  },
+  {
+    "id": "golden-entitytype-003",
+    "category": "entity-type",
+    "scenario": "Government mismatch - Pentagon when filtering for startups",
+    "item": {
+      "title": "Pentagon announces new defense initiative",
+      "url": "https://washingtonpost.com/pentagon-defense",
+      "description": "DoD unveils next-generation weapons program.",
+      "sourceType": "rss",
+      "sourceId": "washingtonpost",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Pentagon", "type": "government", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Washington", "canonical": "Washington D.C.", "id": "washington_dc", "hierarchy": ["washington_dc", "usa"] }
+        ],
+        "topics": ["defense"]
+      },
+      "topicScores": { "geopolitics": 0.7, "politics": 0.6 }
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp"
+    }
+  },
+  {
+    "id": "golden-entitytype-004",
+    "category": "entity-type",
+    "scenario": "Government match - when filtering for government",
+    "item": {
+      "title": "Federal Reserve announces interest rate decision",
+      "url": "https://wsj.com/fed-rates",
+      "description": "Central bank signals policy shift.",
+      "sourceType": "rss",
+      "sourceId": "wsj",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Federal Reserve", "type": "government", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Washington", "canonical": "Washington D.C.", "id": "washington_dc", "hierarchy": ["washington_dc", "usa"] }
+        ],
+        "topics": ["economy", "policy"]
+      },
+      "topicScores": { "politics": 0.6, "regulation": 0.5 }
+    },
+    "filterConfig": { "entityTypes": ["government"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-entitytype-005",
+    "category": "entity-type",
+    "scenario": "Multiple entity types - one matches filter",
+    "item": {
+      "title": "OpenAI partners with Microsoft on new AI initiative",
+      "url": "https://theverge.com/openai-msft",
+      "description": "AI startup deepens ties with tech giant.",
+      "sourceType": "rss",
+      "sourceId": "theverge",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "OpenAI", "type": "startup", "confidence": 0.95 },
+          { "name": "Microsoft", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": ["AI", "partnership"]
+      },
+      "topicScores": { "tech": 0.85 }
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-entitytype-006",
+    "category": "entity-type",
+    "scenario": "Media type match",
+    "item": {
+      "title": "Reuters expands AI-powered news coverage",
+      "url": "https://niemanlab.org/reuters-ai",
+      "description": "News agency deploys machine learning for faster reporting.",
+      "sourceType": "rss",
+      "sourceId": "niemanlab",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Reuters", "type": "media", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": ["AI", "journalism"]
+      },
+      "topicScores": { "tech": 0.6 }
+    },
+    "filterConfig": { "entityTypes": ["media"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  }
+]

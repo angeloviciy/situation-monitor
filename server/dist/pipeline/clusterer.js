@@ -64,13 +64,13 @@ class Clusterer {
         for (const person of item.entities.people.slice(0, 3)) {
             entities.add(this.normalizeEntity(person));
         }
-        // Add organizations
+        // Add organizations (extract name from TypedEntity)
         for (const org of item.entities.organizations.slice(0, 3)) {
-            entities.add(this.normalizeEntity(org));
+            entities.add(this.normalizeEntity(org.name));
         }
-        // Add top 2 locations
+        // Add top 2 locations (extract canonical from NormalizedLocation)
         for (const loc of item.entities.locations.slice(0, 2)) {
-            entities.add(this.normalizeEntity(loc));
+            entities.add(this.normalizeEntity(loc.canonical));
         }
         return entities;
     }

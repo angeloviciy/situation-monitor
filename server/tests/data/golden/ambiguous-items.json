@@ -1,0 +1,137 @@
+[
+  {
+    "id": "ambiguous-001",
+    "category": "ambiguous",
+    "scenario": "Apple company vs fruit - tech context should resolve to company",
+    "item": {
+      "title": "Apple reports record Q4 earnings",
+      "url": "https://reuters.com/apple-earnings",
+      "description": "iPhone maker exceeds analyst expectations with strong holiday sales.",
+      "sourceType": "rss",
+      "sourceId": "reuters",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Apple", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [],
+        "topics": ["earnings", "tech"]
+      },
+      "topicScores": { "earnings": 0.9, "tech": 0.7 }
+    },
+    "filterConfig": { "entityTypes": ["enterprise"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "ambiguous-002",
+    "category": "ambiguous",
+    "scenario": "Apple fruit context - should NOT match tech feed",
+    "item": {
+      "title": "Apple picking season begins in upstate orchards",
+      "url": "https://farmweekly.com/apple-picking",
+      "description": "New York orchards welcome visitors for fall apple picking.",
+      "sourceType": "rss",
+      "sourceId": "farmweekly",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "New York", "canonical": "New York", "id": "new_york", "hierarchy": ["new_york", "usa"] }
+        ],
+        "topics": ["agriculture", "seasonal"]
+      },
+      "topicScores": { "tech": 0.0 }
+    },
+    "filterConfig": {
+      "entityTypes": ["enterprise"],
+      "topics": [{ "topic": "tech", "minScore": 0.3 }]
+    },
+    "expectedOutcome": {
+      "decision": "reject"
+    }
+  },
+  {
+    "id": "ambiguous-003",
+    "category": "ambiguous",
+    "scenario": "Washington DC vs Washington state - political context",
+    "note": "Needs AI arbiter to disambiguate",
+    "item": {
+      "title": "Washington lawmakers debate new tech regulation",
+      "url": "https://politico.com/tech-regulation",
+      "description": "Legislators consider new rules for AI companies.",
+      "sourceType": "rss",
+      "sourceId": "politico",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "Washington", "canonical": "Washington", "id": "washington", "hierarchy": ["washington", "usa"] }
+        ],
+        "topics": ["regulation", "politics"]
+      },
+      "topicScores": { "politics": 0.8, "regulation": 0.7 }
+    },
+    "filterConfig": { "locations": ["washington_dc"] },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "reason": "location_ambiguous:washington"
+    }
+  },
+  {
+    "id": "ambiguous-004",
+    "category": "ambiguous",
+    "scenario": "Amazon company vs Amazon river - company context",
+    "item": {
+      "title": "Amazon expands delivery network in Texas",
+      "url": "https://wsj.com/amazon-texas",
+      "description": "E-commerce giant opens new fulfillment centers in Dallas.",
+      "sourceType": "rss",
+      "sourceId": "wsj",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Amazon", "type": "enterprise", "confidence": 0.95 }
+        ],
+        "locations": [
+          { "raw": "Texas", "canonical": "Texas", "id": "texas", "hierarchy": ["texas", "usa"] },
+          { "raw": "Dallas", "canonical": "Dallas", "id": "dallas", "hierarchy": ["dallas", "texas", "usa"] }
+        ],
+        "topics": ["logistics", "e-commerce"]
+      },
+      "topicScores": { "tech": 0.5 }
+    },
+    "filterConfig": { "entityTypes": ["enterprise"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "ambiguous-005",
+    "category": "ambiguous",
+    "scenario": "Ambiguous startup vs enterprise - contextual signals conflict",
+    "note": "Company raised funding (startup signal) but is publicly traded (enterprise signal)",
+    "item": {
+      "title": "Palantir raises additional capital through stock offering",
+      "url": "https://bloomberg.com/palantir-offering",
+      "description": "Data analytics firm issues new shares to fund growth.",
+      "sourceType": "rss",
+      "sourceId": "bloomberg",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Palantir", "type": "startup", "confidence": 0.7 }
+        ],
+        "locations": [],
+        "topics": ["funding", "stock"]
+      },
+      "topicScores": { "funding": 0.6, "tech": 0.5 }
+    },
+    "filterConfig": { "entityTypes": ["startup"] },
+    "expectedOutcome": {
+      "decision": "uncertain",
+      "reason": "entity_type_ambiguous"
+    }
+  }
+]

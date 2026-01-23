@@ -15,10 +15,31 @@ export interface RawItem {
   rawData?: Record<string, unknown>;
 }
 
+// Typed entity with classification
+export interface TypedEntity {
+  name: string;
+  type: 'startup' | 'enterprise' | 'government' | 'nonprofit' | 'media' | 'unknown';
+  confidence: number;
+}
+
+// Normalized location with hierarchy
+export interface NormalizedLocation {
+  raw: string;           // Original text: "SF"
+  canonical: string;     // Normalized: "San Francisco"
+  id: string;            // Lookup ID: "san_francisco"
+  hierarchy: string[];   // ["san_francisco", "bay_area", "california", "usa"]
+  coordinates?: { lat: number; lon: number };
+}
+
+// Topic scores from classifier
+export interface TopicScores {
+  [topic: string]: number;  // e.g., { acquisitions: 0.85, tech: 0.72 }
+}
+
 export interface Entities {
   people: string[];
-  organizations: string[];
-  locations: string[];
+  organizations: TypedEntity[];  // Enhanced with typing
+  locations: NormalizedLocation[];  // Enhanced with normalization
   topics: string[];
 }
 
@@ -43,6 +64,7 @@ export interface NormalizedItem {
 
   entities: Entities;
   scores: Scores;
+  topicScores: TopicScores;  // Topic classification scores
 
   clusterId: string | null;
   isClusterPrimary: boolean;
@@ -86,11 +108,21 @@ export interface FeedSource {
   enabled: boolean;
 }
 
+// Topic filter with threshold
+export interface TopicFilter {
+  topic: string;      // "acquisitions", "earnings", "politics"
+  minScore: number;   // 0.0-1.0 threshold
+}
+
 export interface FeedFilters {
   includeKeywords: string[];
   excludeKeywords: string[];
   locations?: string[];
   maxAge?: number;  // hours, 0 = unlimited
+
+  // Semantic filter primitives
+  topics?: TopicFilter[];      // Topic-based filtering
+  entityTypes?: string[];      // Entity type filtering (startup, enterprise, government, etc.)
 }
 
 export interface FeedDisplay {

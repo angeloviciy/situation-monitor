@@ -1,0 +1,22 @@
+{
+  "name": "semantic-combo",
+  "description": "Startup acquisitions in Bay Area - full semantic filtering with all primitives",
+  "pipeline": {
+    "stages": ["Entity Extraction", "Topic Classification", "NLP Rules"],
+    "dryRun": true
+  },
+  "dedup": { "enabled": false },
+  "blocklist": { "enabled": false },
+  "nlp": {
+    "enabled": true,
+    "includeKeywords": ["acquisition", "merger", "buyout", "acquires"],
+    "excludeKeywords": ["crypto", "NFT", "bitcoin"],
+    "locations": ["bay_area", "silicon_valley"],
+    "topics": [
+      { "topic": "acquisitions", "minScore": 0.5 }
+    ],
+    "entityTypes": ["startup"]
+  },
+  "cluster": { "enabled": false },
+  "ai": { "enabled": false }
+}

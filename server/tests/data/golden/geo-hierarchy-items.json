@@ -1,0 +1,188 @@
+[
+  {
+    "id": "golden-geo-001",
+    "category": "geo-hierarchy",
+    "scenario": "SF matches bay_area filter through hierarchy",
+    "item": {
+      "title": "Tech startup launches in San Francisco",
+      "url": "https://techcrunch.com/sf-startup",
+      "description": "New AI company opens headquarters in downtown SF.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "AI company", "type": "startup", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["startup"]
+      },
+      "topicScores": { "tech": 0.7, "funding": 0.3 }
+    },
+    "filterConfig": { "locations": ["bay_area"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-geo-002",
+    "category": "geo-hierarchy",
+    "scenario": "Seattle does NOT match bay_area filter - clear location mismatch",
+    "item": {
+      "title": "Startup opens office in Seattle",
+      "url": "https://seattletimes.com/startup-office",
+      "description": "Tech company expands to Pacific Northwest.",
+      "sourceType": "rss",
+      "sourceId": "seattletimes",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Startup", "type": "startup", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "Seattle", "canonical": "Seattle", "id": "seattle", "hierarchy": ["seattle", "washington", "usa"] }
+        ],
+        "topics": ["expansion"]
+      },
+      "topicScores": { "tech": 0.5 }
+    },
+    "filterConfig": { "locations": ["bay_area"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp"
+    }
+  },
+  {
+    "id": "golden-geo-003",
+    "category": "geo-hierarchy",
+    "scenario": "Palo Alto matches silicon_valley filter",
+    "item": {
+      "title": "AI research lab opens in Palo Alto",
+      "url": "https://wired.com/palo-alto-lab",
+      "description": "New research facility near Stanford campus.",
+      "sourceType": "rss",
+      "sourceId": "wired",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "Palo Alto", "canonical": "Palo Alto", "id": "palo_alto", "hierarchy": ["palo_alto", "silicon_valley", "bay_area", "california", "usa"] }
+        ],
+        "topics": ["AI", "research"]
+      },
+      "topicScores": { "tech": 0.8 }
+    },
+    "filterConfig": { "locations": ["silicon_valley"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-geo-004",
+    "category": "geo-hierarchy",
+    "scenario": "London matches europe filter through hierarchy",
+    "item": {
+      "title": "Fintech startup expands in London",
+      "url": "https://ft.com/london-fintech",
+      "description": "Payment company grows UK operations.",
+      "sourceType": "rss",
+      "sourceId": "ft",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Fintech startup", "type": "startup", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "London", "canonical": "London", "id": "london", "hierarchy": ["london", "england", "uk", "europe"] }
+        ],
+        "topics": ["fintech", "expansion"]
+      },
+      "topicScores": { "tech": 0.6, "funding": 0.3 }
+    },
+    "filterConfig": { "locations": ["europe"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-geo-005",
+    "category": "geo-hierarchy",
+    "scenario": "USA filter matches California through hierarchy",
+    "item": {
+      "title": "California tech boom continues",
+      "url": "https://latimes.com/tech-boom",
+      "description": "State sees record tech investment.",
+      "sourceType": "rss",
+      "sourceId": "latimes",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "California", "canonical": "California", "id": "california", "hierarchy": ["california", "usa"] }
+        ],
+        "topics": ["tech", "investment"]
+      },
+      "topicScores": { "tech": 0.7, "funding": 0.5 }
+    },
+    "filterConfig": { "locations": ["usa"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  },
+  {
+    "id": "golden-geo-006",
+    "category": "geo-hierarchy",
+    "scenario": "NYC does NOT match california filter - clear location mismatch",
+    "item": {
+      "title": "Tech hub grows in New York City",
+      "url": "https://nytimes.com/nyc-tech",
+      "description": "East coast tech scene expands.",
+      "sourceType": "rss",
+      "sourceId": "nytimes",
+      "entities": {
+        "people": [],
+        "organizations": [],
+        "locations": [
+          { "raw": "New York City", "canonical": "New York City", "id": "new_york_city", "hierarchy": ["new_york_city", "new_york", "usa"] }
+        ],
+        "topics": ["tech"]
+      },
+      "topicScores": { "tech": 0.6 }
+    },
+    "filterConfig": { "locations": ["california"] },
+    "expectedOutcome": {
+      "decision": "reject",
+      "stage": "nlp"
+    }
+  },
+  {
+    "id": "golden-geo-007",
+    "category": "geo-hierarchy",
+    "scenario": "Multiple locations - at least one matches",
+    "item": {
+      "title": "Company opens offices in SF and NYC",
+      "url": "https://techcrunch.com/dual-office",
+      "description": "Startup expands to both coasts.",
+      "sourceType": "rss",
+      "sourceId": "techcrunch",
+      "entities": {
+        "people": [],
+        "organizations": [
+          { "name": "Startup", "type": "startup", "confidence": 0.8 }
+        ],
+        "locations": [
+          { "raw": "San Francisco", "canonical": "San Francisco", "id": "san_francisco", "hierarchy": ["san_francisco", "bay_area", "california", "usa"] },
+          { "raw": "New York City", "canonical": "New York City", "id": "new_york_city", "hierarchy": ["new_york_city", "new_york", "usa"] }
+        ],
+        "topics": ["expansion"]
+      },
+      "topicScores": { "tech": 0.5 }
+    },
+    "filterConfig": { "locations": ["bay_area"] },
+    "expectedOutcome": {
+      "decision": "pass"
+    }
+  }
+]
