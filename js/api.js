@@ -1,23 +1,12 @@
 // api.js - Backend API client for the Feed Engine
-// This module provides functions to interact with the server-side feed engine
 
 const API_BASE_URL = 'http://localhost:3002/api/v1';
 
-// Check if the feed engine backend is available
-export async function isBackendAvailable() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/health`, {
-            method: 'GET',
-            headers: { 'Accept': 'application/json' },
-        });
-        if (response.ok) {
-            const data = await response.json();
-            return data.status === 'ok' || data.status === 'degraded';
-        }
-        return false;
-    } catch {
-        return false;
-    }
+// Health check
+export async function checkHealth() {
+    const response = await fetch(`${API_BASE_URL}/health`);
+    if (!response.ok) throw new Error('Backend unavailable');
+    return await response.json();
 }
 
 // Feed CRUD operations
@@ -29,14 +18,14 @@ export async function listFeeds() {
     return data.feeds;
 }
 
-export async function getFeed(feedId) {
+export async function getFeedFromApi(feedId) {
     const response = await fetch(`${API_BASE_URL}/feeds/${feedId}`);
     if (!response.ok) throw new Error('Failed to get feed');
     const data = await response.json();
     return data.feed;
 }
 
-export async function createFeed(feedConfig) {
+export async function createFeedOnApi(feedConfig) {
     const response = await fetch(`${API_BASE_URL}/feeds`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -47,7 +36,7 @@ export async function createFeed(feedConfig) {
     return data.feed;
 }
 
-export async function updateFeed(feedId, updates) {
+export async function updateFeedOnApi(feedId, updates) {
     const response = await fetch(`${API_BASE_URL}/feeds/${feedId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -58,7 +47,7 @@ export async function updateFeed(feedId, updates) {
     return data.feed;
 }
 
-export async function deleteFeed(feedId) {
+export async function deleteFeedOnApi(feedId) {
     const response = await fetch(`${API_BASE_URL}/feeds/${feedId}`, {
         method: 'DELETE',
     });
@@ -80,7 +69,7 @@ export async function getFeedItems(feedId, options = {}) {
     return await response.json();
 }
 
-export async function refreshFeed(feedId) {
+export async function refreshFeedOnApi(feedId) {
     const response = await fetch(`${API_BASE_URL}/feeds/${feedId}/refresh`, {
         method: 'POST',
     });
@@ -150,16 +139,6 @@ export async function getClusterDetails(clusterId) {
     return await response.json();
 }
 
-export async function testItem(title, url, description = '', sourceId = 'test') {
-    const response = await fetch(`${API_BASE_URL}/debug/test-item`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, url, description, sourceId }),
-    });
-    if (!response.ok) throw new Error('Failed to test item');
-    return await response.json();
-}
-
 // Convert backend item format to frontend format
 export function normalizeItem(backendItem) {
     return {
@@ -169,7 +148,6 @@ export function normalizeItem(backendItem) {
         link: backendItem.url,
         pubDate: backendItem.publishedAt || backendItem.fetchedAt,
         isAlert: backendItem.scores?.urgency > 0.2,
-        // Extended fields from backend
         description: backendItem.description,
         entities: backendItem.entities,
         scores: backendItem.scores,
@@ -208,51 +186,26 @@ export function feedToBackend(frontendFeed) {
     };
 }
 
-// Convert backend feed format to frontend format
-export function feedToFrontend(backendFeed) {
-    return {
-        id: backendFeed.id,
-        name: backendFeed.name,
-        description: backendFeed.description,
-        color: backendFeed.color,
-        sources: backendFeed.sources,
-        filters: backendFeed.filters,
-        display: backendFeed.display,
-        isSystemFeed: backendFeed.isSystemFeed,
-        isPinned: backendFeed.isPinned,
-        createdAt: backendFeed.createdAt,
-        updatedAt: backendFeed.updatedAt,
-    };
+// Sync local feed to backend (create if not exists, then refresh)
+export async function syncFeedToBackend(localFeed) {
+    const backendFeed = feedToBackend(localFeed);
+
+    try {
+        // Try to get existing feed
+        await getFeedFromApi(localFeed.id);
+        // Update it
+        await updateFeedOnApi(localFeed.id, backendFeed);
+    } catch {
+        // Doesn't exist, create it
+        await createFeedOnApi(backendFeed);
+    }
+
+    // Trigger refresh to populate items
+    await refreshFeedOnApi(localFeed.id);
 }
 
-// Fetch items from backend, with client-side fallback
-export async function fetchFeedItemsWithFallback(feed, fallbackFn) {
-    // Try backend first
-    try {
-        const backendAvailable = await isBackendAvailable();
-        if (backendAvailable && feed.id) {
-            // First, ensure feed exists on backend or create it
-            try {
-                await getFeed(feed.id);
-            } catch {
-                // Feed doesn't exist, create it
-                await createFeed(feedToBackend(feed));
-                // Trigger initial refresh
-                await refreshFeed(feed.id);
-            }
-
-            // Get items from backend
-            const result = await getFeedItems(feed.id, { limit: feed.display?.maxItems || 50 });
-            return result.items.map(normalizeItem);
-        }
-    } catch (error) {
-        console.warn('[API] Backend fetch failed, using fallback:', error.message);
-    }
-
-    // Fallback to client-side fetch
-    if (fallbackFn) {
-        return await fallbackFn();
-    }
-
-    return [];
+// Fetch items for a feed from backend
+export async function fetchFeedItemsFromBackend(feedId, maxItems = 50) {
+    const result = await getFeedItems(feedId, { limit: maxItems });
+    return result.items.map(normalizeItem);
 }

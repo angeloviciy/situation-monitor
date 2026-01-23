@@ -1,7 +1,7 @@
 // main.js - Application entry point for feed-based system
 
 import { setStatus } from './utils.js';
-import { fetchFeed } from './data.js';
+import { syncFeedToBackend, fetchFeedItemsFromBackend, refreshFeedOnApi } from './api.js';
 import { FEED_COLORS, SOURCE_PRESETS } from './presets.js';
 import {
     loadFeeds, saveFeeds, createFeed, updateFeed, deleteFeed,
@@ -660,27 +660,19 @@ function setupPanelResize() {
 }
 
 // ============================================
-// Data Fetching
+// Data Fetching (via Backend API)
 // ============================================
 
 async function fetchFeedItems(feed) {
-    const enabledSources = feed.sources.filter(s => s.enabled);
-    if (enabledSources.length === 0) return [];
-
-    const results = await Promise.all(
-        enabledSources.map(source => fetchFeed(source))
-    );
-
-    const items = results.flat();
-
-    // Sort by date
-    items.sort((a, b) => {
-        const dateA = new Date(a.pubDate || 0);
-        const dateB = new Date(b.pubDate || 0);
-        return dateB - dateA;
-    });
-
-    return items;
+    // Sync feed config to backend and fetch items
+    try {
+        await syncFeedToBackend(feed);
+        const items = await fetchFeedItemsFromBackend(feed.id, feed.display.maxItems);
+        return items;
+    } catch (e) {
+        console.error(`Error fetching feed ${feed.name} from backend:`, e);
+        return [];
+    }
 }
 
 async function refreshFeed(feedId) {
@@ -691,11 +683,14 @@ async function refreshFeed(feedId) {
     if (panel) panel.classList.add('loading');
 
     try {
-        const items = await fetchFeedItems(feed);
+        // Trigger backend refresh
+        await refreshFeedOnApi(feedId);
+
+        // Fetch updated items
+        const items = await fetchFeedItemsFromBackend(feedId, feed.display.maxItems);
         feedsData[feedId] = items;
 
-        // Re-render just this panel
-        const container = document.getElementById('feedsContainer');
+        // Re-render just this panel (items already filtered by backend)
         const filteredItems = filterItems(items, feed);
 
         // Update panel content
