@@ -1183,6 +1183,143 @@ body {
     color: var(--red);
 }
 
+/* ============================================
+   Semantic Filter Controls
+   ============================================ */
+
+/* Topic pills with score threshold */
+.filter-pills-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.topic-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    font-size: 0.65rem;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.topic-pill:hover {
+    border-color: var(--text-dim);
+}
+
+.topic-pill.selected {
+    background: rgba(68, 255, 136, 0.15);
+    color: var(--green);
+    border-color: var(--green);
+}
+
+.topic-pill .score-input {
+    width: 36px;
+    padding: 2px 4px;
+    font-size: 0.6rem;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-align: center;
+}
+
+.topic-pill .score-input:focus {
+    outline: none;
+    border-color: var(--green);
+}
+
+.topic-pill .remove-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.75rem;
+    padding: 0 2px;
+    transition: color 0.15s;
+}
+
+.topic-pill .remove-btn:hover {
+    color: var(--red);
+}
+
+/* Entity type checkboxes */
+.filter-checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.filter-checkboxes label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: color 0.15s;
+}
+
+.filter-checkboxes label:hover {
+    color: var(--text);
+}
+
+.filter-checkboxes input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--green);
+    cursor: pointer;
+}
+
+/* Location autocomplete */
+.feed-form-field-locations {
+    position: relative;
+}
+
+.autocomplete-suggestions {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 100;
+    margin-top: 4px;
+}
+
+.autocomplete-suggestions.visible {
+    display: block;
+}
+
+.autocomplete-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s;
+}
+
+.autocomplete-item:hover {
+    background: var(--surface);
+}
+
+.autocomplete-item .hierarchy {
+    font-size: 0.55rem;
+    color: var(--text-dim);
+    margin-left: 8px;
+}
+
 /* Advanced Options */
 .feed-form-advanced {
     border-top: 1px solid var(--border);

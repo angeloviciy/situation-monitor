@@ -15,6 +15,59 @@ import { pipeline } from '../pipeline';
 
 const router = Router();
 
+// GET /api/v1/filters/options - Get available filter options for UI population
+router.get('/filters/options', async (_req: Request, res: Response) => {
+  try {
+    // Available topics for filtering
+    const topics = [
+      { id: 'acquisitions', label: 'Acquisitions', keywords: ['acquire', 'acquisition', 'merger', 'buyout'] },
+      { id: 'funding', label: 'Funding', keywords: ['funding', 'raised', 'investment', 'series'] },
+      { id: 'product_launch', label: 'Product Launch', keywords: ['launch', 'announces', 'releases', 'unveils'] },
+      { id: 'layoffs', label: 'Layoffs', keywords: ['layoff', 'cuts', 'downsizing', 'restructuring'] },
+      { id: 'regulation', label: 'Regulation', keywords: ['regulation', 'antitrust', 'lawsuit', 'fine'] },
+      { id: 'ai_ml', label: 'AI/ML', keywords: ['artificial intelligence', 'machine learning', 'llm', 'gpt'] },
+      { id: 'security', label: 'Security', keywords: ['breach', 'hack', 'vulnerability', 'cyberattack'] },
+      { id: 'ipo', label: 'IPO', keywords: ['ipo', 'public offering', 'goes public', 'stock'] },
+    ];
+
+    // Entity types for filtering
+    const entityTypes = ['startup', 'enterprise', 'government', 'media', 'nonprofit'];
+
+    // Known locations for geographic filtering
+    const locations = [
+      { id: 'bay_area', label: 'Bay Area', parent: 'us_west' },
+      { id: 'silicon_valley', label: 'Silicon Valley', parent: 'bay_area' },
+      { id: 'san_francisco', label: 'San Francisco', parent: 'bay_area' },
+      { id: 'nyc', label: 'New York City', parent: 'us_east' },
+      { id: 'boston', label: 'Boston', parent: 'us_east' },
+      { id: 'seattle', label: 'Seattle', parent: 'us_west' },
+      { id: 'austin', label: 'Austin', parent: 'us_south' },
+      { id: 'london', label: 'London', parent: 'europe' },
+      { id: 'berlin', label: 'Berlin', parent: 'europe' },
+      { id: 'paris', label: 'Paris', parent: 'europe' },
+      { id: 'tokyo', label: 'Tokyo', parent: 'asia' },
+      { id: 'beijing', label: 'Beijing', parent: 'asia' },
+      { id: 'singapore', label: 'Singapore', parent: 'asia' },
+      { id: 'tel_aviv', label: 'Tel Aviv', parent: 'middle_east' },
+      { id: 'us_west', label: 'US West', parent: null },
+      { id: 'us_east', label: 'US East', parent: null },
+      { id: 'us_south', label: 'US South', parent: null },
+      { id: 'europe', label: 'Europe', parent: null },
+      { id: 'asia', label: 'Asia', parent: null },
+      { id: 'middle_east', label: 'Middle East', parent: null },
+    ];
+
+    res.json({
+      topics,
+      entityTypes,
+      locations,
+    });
+  } catch (error) {
+    console.error('[Feeds] Error getting filter options:', error);
+    res.status(500).json({ error: 'Failed to get filter options' });
+  }
+});
+
 // GET /api/v1/feeds - List all feeds
 router.get('/', async (_req: Request, res: Response) => {
   try {
@@ -30,6 +83,7 @@ router.get('/', async (_req: Request, res: Response) => {
 router.post('/', async (req: Request, res: Response) => {
   try {
     const {
+      id: clientId,
       name,
       description,
       color,
@@ -44,8 +98,9 @@ router.post('/', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Feed name is required' });
     }
 
+    // Use client-provided ID if present, otherwise generate ULID
     const feed: FeedConfig = {
-      id: ulid(),
+      id: clientId || ulid(),
       name,
       description: description || '',
       color: color || '#3B82F6',

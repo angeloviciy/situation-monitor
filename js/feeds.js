@@ -1,9 +1,17 @@
 // feeds.js - Feed CRUD, persistence, and rendering
+// Backend is the single source of truth for feed configs
+// localStorage only stores UI preferences (panel order, sizes)
 
 import { SOURCE_PRESETS, BREAKING_NEWS_FEED, FEED_COLORS } from './presets.js';
 import { timeAgo } from './utils.js';
+import {
+    listFeeds as listFeedsFromApi,
+    getFeedFromApi,
+    createFeedOnApi,
+    updateFeedOnApi,
+    deleteFeedOnApi
+} from './api.js';
 
-const STORAGE_KEY = 'situationMonitorFeeds';
 const PANEL_ORDER_KEY = 'feedPanelOrder';
 const PANEL_SIZES_KEY = 'feedPanelSizes';
 
@@ -24,6 +32,9 @@ const PANEL_SIZES_KEY = 'feedPanelSizes';
  * @property {string[]} includeKeywords
  * @property {string[]} excludeKeywords
  * @property {number} maxAge - hours, 0 = unlimited
+ * @property {{topic: string, minScore: number}[]} topics - Topic filters with score thresholds
+ * @property {string[]} entityTypes - Entity type filters (startup, enterprise, etc.)
+ * @property {string[]} locations - Geographic location filters
  */
 
 /**
@@ -48,45 +59,45 @@ const PANEL_SIZES_KEY = 'feedPanelSizes';
  */
 
 // ============================================
-// localStorage Persistence
+// Backend API Persistence
 // ============================================
 
-export function loadFeeds() {
+/**
+ * Load all feeds from backend API
+ * @returns {Promise<Feed[]>}
+ */
+export async function loadFeeds() {
     try {
-        const data = localStorage.getItem(STORAGE_KEY);
-        let feeds = data ? JSON.parse(data) : [];
-
-        // Ensure Breaking News feed always exists
-        const hasBreakingNews = feeds.some(f => f.id === 'system_breaking_news');
-        if (!hasBreakingNews) {
-            feeds.unshift({ ...BREAKING_NEWS_FEED });
-        }
-
+        const feeds = await listFeedsFromApi();
         return feeds;
     } catch (e) {
-        console.error('Failed to load feeds:', e);
+        console.error('Failed to load feeds from backend:', e);
+        // Fallback: return Breaking News feed only (will be created on backend in ensureSystemFeedsExist)
         return [{ ...BREAKING_NEWS_FEED }];
     }
 }
 
-export function saveFeeds(feeds) {
+/**
+ * Get a single feed by ID from backend
+ * @param {string} feedId
+ * @returns {Promise<Feed|null>}
+ */
+export async function getFeed(feedId) {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(feeds));
+        return await getFeedFromApi(feedId);
     } catch (e) {
-        console.error('Failed to save feeds:', e);
+        console.error(`Failed to get feed ${feedId}:`, e);
+        return null;
     }
 }
 
-export function getFeed(feedId) {
-    const feeds = loadFeeds();
-    return feeds.find(f => f.id === feedId) || null;
-}
-
-export function createFeed(feedData) {
-    const feeds = loadFeeds();
-
-    const newFeed = {
-        id: `feed_${Date.now()}`,
+/**
+ * Create a new feed on backend
+ * @param {Object} feedData
+ * @returns {Promise<Feed>}
+ */
+export async function createFeed(feedData) {
+    const backendPayload = {
         name: feedData.name,
         color: feedData.color || FEED_COLORS[0],
         sources: feedData.sources || [],
@@ -94,79 +105,62 @@ export function createFeed(feedData) {
             includeKeywords: feedData.includeKeywords || [],
             excludeKeywords: feedData.excludeKeywords || [],
             maxAge: feedData.maxAge || 0,
+            topics: feedData.topics || [],
+            entityTypes: feedData.entityTypes || [],
+            locations: feedData.locations || [],
         },
         display: {
             refreshInterval: feedData.refreshInterval || 5,
             density: feedData.density || 'normal',
             maxItems: feedData.maxItems || 50,
         },
-        isSystemFeed: false,
-        isPinned: false,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        isSystemFeed: feedData.isSystemFeed || false,
+        isPinned: feedData.isPinned || false,
     };
-
-    feeds.push(newFeed);
-    saveFeeds(feeds);
-
-    return newFeed;
+    return await createFeedOnApi(backendPayload);
 }
 
-export function updateFeed(feedId, updates) {
-    const feeds = loadFeeds();
-    const index = feeds.findIndex(f => f.id === feedId);
-
-    if (index === -1) return null;
-
-    // Prevent modifying system feed's core properties
-    if (feeds[index].isSystemFeed) {
-        delete updates.id;
-        delete updates.isSystemFeed;
-    }
-
-    feeds[index] = {
-        ...feeds[index],
-        ...updates,
-        updatedAt: new Date().toISOString(),
-    };
-
-    saveFeeds(feeds);
-    return feeds[index];
+/**
+ * Update a feed on backend
+ * @param {string} feedId
+ * @param {Object} updates
+ * @returns {Promise<Feed>}
+ */
+export async function updateFeed(feedId, updates) {
+    return await updateFeedOnApi(feedId, updates);
 }
 
-export function deleteFeed(feedId) {
-    const feeds = loadFeeds();
-    const feed = feeds.find(f => f.id === feedId);
-
-    // Cannot delete system feeds
-    if (feed?.isSystemFeed) {
-        console.warn('Cannot delete system feed');
+/**
+ * Delete a feed from backend
+ * @param {string} feedId
+ * @returns {Promise<boolean>}
+ */
+export async function deleteFeed(feedId) {
+    try {
+        await deleteFeedOnApi(feedId);
+        return true;
+    } catch (e) {
+        console.error(`Failed to delete feed ${feedId}:`, e);
         return false;
     }
-
-    const filtered = feeds.filter(f => f.id !== feedId);
-    saveFeeds(filtered);
-    return true;
 }
 
-export function toggleFeedPin(feedId) {
-    const feeds = loadFeeds();
-    const feed = feeds.find(f => f.id === feedId);
+/**
+ * Toggle pin status for a feed
+ * @param {string} feedId
+ * @returns {Promise<Feed|null>}
+ */
+export async function toggleFeedPin(feedId) {
+    try {
+        const feed = await getFeed(feedId);
+        if (!feed) return null;
 
-    if (!feed) return null;
-
-    feed.isPinned = !feed.isPinned;
-    feed.updatedAt = new Date().toISOString();
-
-    // Re-sort: pinned feeds first, then by creation date
-    feeds.sort((a, b) => {
-        if (a.isPinned && !b.isPinned) return -1;
-        if (!a.isPinned && b.isPinned) return 1;
-        return 0;
-    });
-
-    saveFeeds(feeds);
-    return feed;
+        const updated = await updateFeed(feedId, { isPinned: !feed.isPinned });
+        return updated;
+    } catch (e) {
+        console.error(`Failed to toggle pin for feed ${feedId}:`, e);
+        return null;
+    }
 }
 
 // ============================================
@@ -208,79 +202,9 @@ export function savePanelSizes(sizes) {
 }
 
 // ============================================
-// Alert Keywords for Breaking News Scoring
+// NOTE: Filtering is now handled by backend's 7-stage pipeline
+// Frontend receives pre-filtered items from /api/v1/feeds/:id/items
 // ============================================
-
-const ALERT_KEYWORDS = [
-    'breaking', 'just in', 'developing', 'urgent', 'alert',
-    'war', 'invasion', 'attack', 'explosion', 'killed',
-    'earthquake', 'hurricane', 'emergency', 'evacuate',
-    'missile', 'nuclear', 'troops', 'conflict', 'strike',
-    'bomb', 'casualties', 'ceasefire', 'coup', 'martial law',
-    'assassination', 'terrorist', 'hostage'
-];
-
-export function scoreItem(item) {
-    let score = 0;
-    const title = (item.title || '').toLowerCase();
-
-    // Alert keyword boost
-    ALERT_KEYWORDS.forEach(kw => {
-        if (title.includes(kw)) score += 10;
-    });
-
-    // Recency boost
-    if (item.pubDate) {
-        const hoursAgo = (Date.now() - new Date(item.pubDate).getTime()) / 3600000;
-        if (hoursAgo < 1) score += 20;
-        else if (hoursAgo < 2) score += 10;
-        else if (hoursAgo < 4) score += 5;
-    }
-
-    return score;
-}
-
-// ============================================
-// Feed Item Filtering
-// ============================================
-
-export function filterItems(items, feed) {
-    let filtered = [...items];
-
-    // Include keywords filter (if any specified, item must match at least one)
-    if (feed.filters.includeKeywords.length > 0) {
-        filtered = filtered.filter(item => {
-            const title = (item.title || '').toLowerCase();
-            return feed.filters.includeKeywords.some(kw => title.includes(kw.toLowerCase()));
-        });
-    }
-
-    // Exclude keywords filter
-    if (feed.filters.excludeKeywords.length > 0) {
-        filtered = filtered.filter(item => {
-            const title = (item.title || '').toLowerCase();
-            return !feed.filters.excludeKeywords.some(kw => title.includes(kw.toLowerCase()));
-        });
-    }
-
-    // Max age filter
-    if (feed.filters.maxAge > 0) {
-        const cutoff = Date.now() - (feed.filters.maxAge * 60 * 60 * 1000);
-        filtered = filtered.filter(item => {
-            if (!item.pubDate) return true;
-            return new Date(item.pubDate).getTime() > cutoff;
-        });
-    }
-
-    // For system Breaking News feed, sort by score
-    if (feed.id === 'system_breaking_news') {
-        filtered = filtered.map(item => ({ ...item, _score: scoreItem(item) }));
-        filtered.sort((a, b) => b._score - a._score);
-    }
-
-    // Limit items
-    return filtered.slice(0, feed.display.maxItems);
-}
 
 // ============================================
 // Feed Panel Rendering
@@ -307,7 +231,7 @@ export function renderFeedPanel(feed, items, container) {
                 <button class="feed-action-btn collapse" title="Collapse" data-action="collapse">&minus;</button>
             </div>
         </div>
-        <div class="feed-panel-content density-${feed.display.density}">
+        <div class="feed-panel-content density-${feed.display?.density || 'normal'}">
             ${items.length === 0 ? renderEmptyFeed() : items.map(item => renderFeedItem(item, feed)).join('')}
         </div>
     `;
@@ -333,7 +257,8 @@ export function renderFeedPanel(feed, items, container) {
 }
 
 function renderFeedItem(item, feed) {
-    const hasAlert = item._score && item._score >= 10;
+    // Use backend's isAlert flag (based on urgency score) instead of frontend scoring
+    const hasAlert = item.isAlert || (item.scores?.urgency > 0.2);
 
     return `
         <div class="feed-item${hasAlert ? ' alert' : ''}" data-item-id="${item.link || ''}">
@@ -380,10 +305,14 @@ function escapeHtml(str) {
 // Fixed grid configuration
 const GRID_SLOTS = 8; // 4 columns x 2 rows = 8 slots
 
-export function renderFeedsView(feedsData, container) {
+/**
+ * Render all feed panels into container
+ * @param {Object} feedsData - Map of feedId -> items[]
+ * @param {HTMLElement} container - Container element
+ * @param {Feed[]} feeds - Array of feed configs (passed from caller since loadFeeds is async)
+ */
+export function renderFeedsView(feedsData, container, feeds) {
     container.innerHTML = '';
-
-    const feeds = loadFeeds();
 
     // Get saved panel order
     const savedOrder = loadPanelOrder();
@@ -412,11 +341,10 @@ export function renderFeedsView(feedsData, container) {
         return 0;
     });
 
-    // Render existing feed panels
+    // Render existing feed panels (items are pre-filtered by backend)
     orderedFeeds.forEach(feed => {
         const items = feedsData[feed.id] || [];
-        const filteredItems = filterItems(items, feed);
-        const panel = renderFeedPanel(feed, filteredItems);
+        const panel = renderFeedPanel(feed, items);
 
         // Apply saved sizes
         if (savedSizes[feed.id]) {
@@ -477,7 +405,7 @@ function renderEmptyState() {
 // Preset Feed Import
 // ============================================
 
-export function importPresetFeeds() {
+export async function importPresetFeeds() {
     // Create a few starter feeds from presets
     const starterFeeds = [
         {
@@ -504,7 +432,14 @@ export function importPresetFeeds() {
         },
     ];
 
-    starterFeeds.forEach(feedData => createFeed(feedData));
+    // Create feeds sequentially on backend
+    for (const feedData of starterFeeds) {
+        try {
+            await createFeed(feedData);
+        } catch (e) {
+            console.error(`Failed to create preset feed ${feedData.name}:`, e);
+        }
+    }
 
-    return loadFeeds();
+    return await loadFeeds();
 }

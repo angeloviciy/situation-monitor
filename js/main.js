@@ -1,11 +1,11 @@
 // main.js - Application entry point for feed-based system
 
 import { setStatus } from './utils.js';
-import { syncFeedToBackend, fetchFeedItemsFromBackend, refreshFeedOnApi } from './api.js';
-import { FEED_COLORS, SOURCE_PRESETS } from './presets.js';
+import { fetchFeedItemsFromBackend, refreshFeedOnApi, getFilterOptions, createFeedOnApi, getFeedFromApi } from './api.js';
+import { FEED_COLORS, SOURCE_PRESETS, BREAKING_NEWS_FEED } from './presets.js';
 import {
-    loadFeeds, saveFeeds, createFeed, updateFeed, deleteFeed,
-    renderFeedsView, filterItems, loadPanelOrder, savePanelOrder,
+    loadFeeds, createFeed, updateFeed, deleteFeed,
+    renderFeedsView, loadPanelOrder, savePanelOrder,
     loadPanelSizes, savePanelSizes, importPresetFeeds, getFeed
 } from './feeds.js';
 import {
@@ -22,6 +22,7 @@ let currentMode = 'feeds'; // 'feeds' or 'research'
 let feedsData = {}; // { feedId: items[] }
 let selectedSources = []; // For feed form
 let refreshInterval = null;
+let filterOptions = null; // Cached filter options from backend
 
 // ============================================
 // Mode Switching
@@ -63,9 +64,9 @@ export function toggleSettings() {
     }
 }
 
-function renderFeedsList() {
+async function renderFeedsList() {
     const container = document.getElementById('feedsList');
-    const feeds = loadFeeds();
+    const feeds = await loadFeeds();
 
     if (feeds.length === 0) {
         container.innerHTML = '<div class="feeds-list-empty">No feeds yet</div>';
@@ -88,10 +89,123 @@ function renderFeedsList() {
 }
 
 // ============================================
+// Filter Options
+// ============================================
+
+async function loadFilterOptions() {
+    try {
+        filterOptions = await getFilterOptions();
+    } catch (e) {
+        console.warn('Could not load filter options:', e);
+        filterOptions = null;
+    }
+}
+
+function renderTopicPills() {
+    const container = document.getElementById('feedTopicsContainer');
+    if (!container || !filterOptions?.topics) return;
+
+    container.innerHTML = filterOptions.topics.map(t => `
+        <div class="topic-pill" data-topic="${t.id}">
+            <span>${escapeHtml(t.label)}</span>
+            <input type="number" class="score-input" min="0" max="1" step="0.1"
+                   value="0.5" placeholder="0.5" style="display:none">
+            <button type="button" class="remove-btn" style="display:none">&times;</button>
+        </div>
+    `).join('');
+
+    // Click to toggle selection
+    container.querySelectorAll('.topic-pill').forEach(pill => {
+        pill.addEventListener('click', (e) => {
+            if (e.target.classList.contains('score-input') || e.target.classList.contains('remove-btn')) return;
+            pill.classList.toggle('selected');
+            const scoreInput = pill.querySelector('.score-input');
+            const removeBtn = pill.querySelector('.remove-btn');
+            if (pill.classList.contains('selected')) {
+                scoreInput.style.display = 'inline';
+                removeBtn.style.display = 'inline';
+            } else {
+                scoreInput.style.display = 'none';
+                removeBtn.style.display = 'none';
+            }
+        });
+
+        // Remove button click
+        pill.querySelector('.remove-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            pill.classList.remove('selected');
+            pill.querySelector('.score-input').style.display = 'none';
+            pill.querySelector('.remove-btn').style.display = 'none';
+        });
+    });
+}
+
+function setupLocationAutocomplete() {
+    const input = document.getElementById('feedLocations');
+    const suggestions = document.getElementById('feedLocationSuggestions');
+    if (!input || !suggestions || !filterOptions?.locations) return;
+
+    input.addEventListener('input', () => {
+        const value = input.value.toLowerCase();
+        const lastTerm = value.split(',').pop().trim();
+
+        if (lastTerm.length < 1) {
+            suggestions.classList.remove('visible');
+            return;
+        }
+
+        const matches = filterOptions.locations.filter(loc =>
+            loc.id.toLowerCase().includes(lastTerm) ||
+            loc.label.toLowerCase().includes(lastTerm)
+        ).slice(0, 8);
+
+        if (matches.length === 0) {
+            suggestions.classList.remove('visible');
+            return;
+        }
+
+        suggestions.innerHTML = matches.map(loc => `
+            <div class="autocomplete-item" data-location="${loc.id}">
+                <span>${escapeHtml(loc.label)}</span>
+                ${loc.parent ? `<span class="hierarchy">${escapeHtml(loc.parent)}</span>` : ''}
+            </div>
+        `).join('');
+
+        suggestions.classList.add('visible');
+    });
+
+    suggestions.addEventListener('click', (e) => {
+        const item = e.target.closest('.autocomplete-item');
+        if (!item) return;
+
+        const locationId = item.dataset.location;
+        const parts = input.value.split(',').map(s => s.trim()).filter(s => s);
+
+        // Replace the last partial term with the selected location
+        if (parts.length > 0) {
+            parts[parts.length - 1] = locationId;
+        } else {
+            parts.push(locationId);
+        }
+
+        input.value = parts.join(', ') + ', ';
+        suggestions.classList.remove('visible');
+        input.focus();
+    });
+
+    // Close suggestions when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !suggestions.contains(e.target)) {
+            suggestions.classList.remove('visible');
+        }
+    });
+}
+
+// ============================================
 // Feed Form
 // ============================================
 
-export function openFeedForm(feedId = null) {
+export async function openFeedForm(feedId = null) {
     const overlay = document.getElementById('feedFormOverlay');
     const titleEl = document.getElementById('feedFormTitle');
     const saveBtn = document.querySelector('.feed-form-save');
@@ -106,6 +220,12 @@ export function openFeedForm(feedId = null) {
     document.getElementById('feedDensity').value = 'normal';
     document.getElementById('feedMaxAge').value = '0';
     document.getElementById('feedMaxItems').value = '50';
+    document.getElementById('feedLocations').value = '';
+
+    // Reset entity type checkboxes
+    document.querySelectorAll('#feedEntityTypesContainer input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+    });
 
     // Reset preset buttons
     document.querySelectorAll('.source-preset').forEach(btn => {
@@ -115,9 +235,13 @@ export function openFeedForm(feedId = null) {
     // Render colors
     renderColorPicker();
 
+    // Render topic pills
+    renderTopicPills();
+    setupLocationAutocomplete();
+
     if (feedId) {
         // Edit mode
-        const feed = getFeed(feedId);
+        const feed = await getFeed(feedId);
         if (!feed) return;
 
         titleEl.textContent = 'Edit Feed';
@@ -126,18 +250,43 @@ export function openFeedForm(feedId = null) {
 
         // Populate form
         document.getElementById('feedName').value = feed.name;
-        document.getElementById('feedIncludeKeywords').value = feed.filters.includeKeywords.join(', ');
-        document.getElementById('feedExcludeKeywords').value = feed.filters.excludeKeywords.join(', ');
-        document.getElementById('feedRefreshInterval').value = feed.display.refreshInterval;
-        document.getElementById('feedDensity').value = feed.display.density;
-        document.getElementById('feedMaxAge').value = feed.filters.maxAge;
-        document.getElementById('feedMaxItems').value = feed.display.maxItems;
+        document.getElementById('feedIncludeKeywords').value = (feed.filters?.includeKeywords || []).join(', ');
+        document.getElementById('feedExcludeKeywords').value = (feed.filters?.excludeKeywords || []).join(', ');
+        document.getElementById('feedRefreshInterval').value = feed.display?.refreshInterval || 5;
+        document.getElementById('feedDensity').value = feed.display?.density || 'normal';
+        document.getElementById('feedMaxAge').value = feed.filters?.maxAge || 0;
+        document.getElementById('feedMaxItems').value = feed.display?.maxItems || 50;
 
         // Set selected color
         selectFeedColor(feed.color);
 
         // Load sources
-        selectedSources = [...feed.sources];
+        selectedSources = [...(feed.sources || [])];
+
+        // Populate topics
+        if (feed.filters?.topics) {
+            feed.filters.topics.forEach(({topic, minScore}) => {
+                const pill = document.querySelector(`.topic-pill[data-topic="${topic}"]`);
+                if (pill) {
+                    pill.classList.add('selected');
+                    const scoreInput = pill.querySelector('.score-input');
+                    scoreInput.value = minScore;
+                    scoreInput.style.display = 'inline';
+                    pill.querySelector('.remove-btn').style.display = 'inline';
+                }
+            });
+        }
+
+        // Populate entity types
+        if (feed.filters?.entityTypes) {
+            feed.filters.entityTypes.forEach(type => {
+                const checkbox = document.querySelector(`#feedEntityTypesContainer input[value="${type}"]`);
+                if (checkbox) checkbox.checked = true;
+            });
+        }
+
+        // Populate locations
+        document.getElementById('feedLocations').value = (feed.filters?.locations || []).join(', ');
     } else {
         // Create mode
         titleEl.textContent = 'Create Feed';
@@ -285,7 +434,7 @@ export function saveCustomRss() {
     closeCustomRssForm();
 }
 
-export function saveFeedFromForm() {
+export async function saveFeedFromForm() {
     const editId = document.getElementById('feedEditId').value;
     const name = document.getElementById('feedName').value.trim();
 
@@ -299,6 +448,24 @@ export function saveFeedFromForm() {
         return;
     }
 
+    // Collect topics with scores
+    const topics = [];
+    document.querySelectorAll('.topic-pill.selected').forEach(pill => {
+        topics.push({
+            topic: pill.dataset.topic,
+            minScore: parseFloat(pill.querySelector('.score-input').value) || 0.5
+        });
+    });
+
+    // Collect entity types
+    const entityTypes = [];
+    document.querySelectorAll('#feedEntityTypesContainer input:checked').forEach(cb => {
+        entityTypes.push(cb.value);
+    });
+
+    // Collect locations
+    const locations = parseKeywords(document.getElementById('feedLocations').value);
+
     const feedData = {
         name,
         color: getSelectedColor(),
@@ -308,31 +475,41 @@ export function saveFeedFromForm() {
         refreshInterval: parseInt(document.getElementById('feedRefreshInterval').value) || 5,
         density: document.getElementById('feedDensity').value || 'normal',
         maxAge: parseInt(document.getElementById('feedMaxAge').value) || 0,
-        maxItems: parseInt(document.getElementById('feedMaxItems').value) || 50
+        maxItems: parseInt(document.getElementById('feedMaxItems').value) || 50,
+        topics,
+        entityTypes,
+        locations
     };
 
-    if (editId) {
-        updateFeed(editId, {
-            name: feedData.name,
-            color: feedData.color,
-            sources: feedData.sources,
-            filters: {
-                includeKeywords: feedData.includeKeywords,
-                excludeKeywords: feedData.excludeKeywords,
-                maxAge: feedData.maxAge
-            },
-            display: {
-                refreshInterval: feedData.refreshInterval,
-                density: feedData.density,
-                maxItems: feedData.maxItems
-            }
-        });
-    } else {
-        createFeed(feedData);
+    try {
+        if (editId) {
+            await updateFeed(editId, {
+                name: feedData.name,
+                color: feedData.color,
+                sources: feedData.sources,
+                filters: {
+                    includeKeywords: feedData.includeKeywords,
+                    excludeKeywords: feedData.excludeKeywords,
+                    maxAge: feedData.maxAge,
+                    topics: feedData.topics,
+                    entityTypes: feedData.entityTypes,
+                    locations: feedData.locations
+                },
+                display: {
+                    refreshInterval: feedData.refreshInterval,
+                    density: feedData.density,
+                    maxItems: feedData.maxItems
+                }
+            });
+        } else {
+            await createFeed(feedData);
+        }
+        closeFeedForm();
+        await refreshAll();
+    } catch (e) {
+        console.error('Failed to save feed:', e);
+        alert('Failed to save feed: ' + e.message);
     }
-
-    closeFeedForm();
-    refreshAll();
 }
 
 function parseKeywords(str) {
@@ -345,14 +522,19 @@ export function editFeed(feedId) {
     openFeedForm(feedId);
 }
 
-export function confirmDeleteFeed(feedId) {
-    const feed = getFeed(feedId);
+export async function confirmDeleteFeed(feedId) {
+    const feed = await getFeed(feedId);
     if (!feed) return;
 
     if (confirm(`Delete feed "${feed.name}"? This cannot be undone.`)) {
-        deleteFeed(feedId);
-        renderFeedsList();
-        refreshAll();
+        try {
+            await deleteFeed(feedId);
+            await renderFeedsList();
+            await refreshAll();
+        } catch (e) {
+            console.error('Failed to delete feed:', e);
+            alert('Failed to delete feed: ' + e.message);
+        }
     }
 }
 
@@ -664,10 +846,9 @@ function setupPanelResize() {
 // ============================================
 
 async function fetchFeedItems(feed) {
-    // Sync feed config to backend and fetch items
+    // Fetch items from backend (feed already exists in backend)
     try {
-        await syncFeedToBackend(feed);
-        const items = await fetchFeedItemsFromBackend(feed.id, feed.display.maxItems);
+        const items = await fetchFeedItemsFromBackend(feed.id, feed.display?.maxItems || 50);
         return items;
     } catch (e) {
         console.error(`Error fetching feed ${feed.name} from backend:`, e);
@@ -676,7 +857,7 @@ async function fetchFeedItems(feed) {
 }
 
 async function refreshFeed(feedId) {
-    const feed = getFeed(feedId);
+    const feed = await getFeed(feedId);
     if (!feed) return;
 
     const panel = document.querySelector(`[data-feed-id="${feedId}"]`);
@@ -686,24 +867,21 @@ async function refreshFeed(feedId) {
         // Trigger backend refresh
         await refreshFeedOnApi(feedId);
 
-        // Fetch updated items
-        const items = await fetchFeedItemsFromBackend(feedId, feed.display.maxItems);
+        // Fetch updated items (pre-filtered by backend's 7-stage pipeline)
+        const items = await fetchFeedItemsFromBackend(feedId, feed.display?.maxItems || 50);
         feedsData[feedId] = items;
 
-        // Re-render just this panel (items already filtered by backend)
-        const filteredItems = filterItems(items, feed);
-
-        // Update panel content
+        // Update panel content directly (no re-filtering needed)
         const contentEl = panel?.querySelector('.feed-panel-content');
         if (contentEl) {
-            contentEl.innerHTML = filteredItems.length === 0
+            contentEl.innerHTML = items.length === 0
                 ? renderEmptyFeedContent()
-                : filteredItems.map(item => renderFeedItemHtml(item, feed)).join('');
+                : items.map(item => renderFeedItemHtml(item, feed)).join('');
         }
 
         // Update count
         const countEl = panel?.querySelector('.feed-panel-count');
-        if (countEl) countEl.textContent = filteredItems.length;
+        if (countEl) countEl.textContent = items.length;
     } catch (e) {
         console.error(`Error refreshing feed ${feedId}:`, e);
     } finally {
@@ -721,7 +899,8 @@ function renderEmptyFeedContent() {
 }
 
 function renderFeedItemHtml(item, feed) {
-    const hasAlert = item._score && item._score >= 10;
+    // Use backend's isAlert flag (based on urgency score) instead of frontend scoring
+    const hasAlert = item.isAlert || (item.scores?.urgency > 0.2);
     return `
         <div class="feed-item${hasAlert ? ' alert' : ''}" data-item-id="${item.link || ''}">
             <div class="feed-item-source">${escapeHtml(item.source || 'Unknown')}</div>
@@ -750,13 +929,16 @@ export async function refreshAll() {
     if (btn) btn.disabled = true;
     setStatus('Loading feeds...', true);
 
-    const feeds = loadFeeds();
+    // Load feeds from backend (not localStorage!)
+    const feeds = await loadFeeds();
     feedsData = {};
 
-    // Fetch all feeds in parallel
+    // Fetch items for each feed in parallel
     const fetchPromises = feeds.map(async (feed) => {
         try {
-            const items = await fetchFeedItems(feed);
+            // Trigger refresh for each feed
+            await refreshFeedOnApi(feed.id);
+            const items = await fetchFeedItemsFromBackend(feed.id, feed.display?.maxItems || 50);
             feedsData[feed.id] = items;
         } catch (e) {
             console.error(`Error fetching feed ${feed.name}:`, e);
@@ -766,9 +948,9 @@ export async function refreshAll() {
 
     await Promise.all(fetchPromises);
 
-    // Render feeds view
+    // Render feeds view (pass feeds as param since loadFeeds is async)
     const container = document.getElementById('feedsContainer');
-    renderFeedsView(feedsData, container);
+    renderFeedsView(feedsData, container, feeds);
 
     // Re-setup event handlers after render
     setupFeedPanelEvents();
@@ -841,9 +1023,9 @@ window.confirmDeleteFeed = confirmDeleteFeed;
 window.togglePreference = togglePreference;
 window.resetAllData = resetAllData;
 window.refreshAll = refreshAll;
-window.importPresetFeeds = () => {
-    importPresetFeeds();
-    refreshAll();
+window.importPresetFeeds = async () => {
+    await importPresetFeeds();
+    await refreshAll();
 };
 window.toggleResearchFullscreen = toggleResearchFullscreen;
 window.newResearchThread = newResearchThread;
@@ -852,10 +1034,41 @@ window.sendResearchQuery = sendResearchQuery;
 window.clearResearchContext = clearResearchContext;
 
 // ============================================
+// System Feed Initialization
+// ============================================
+
+async function ensureSystemFeedsExist() {
+    try {
+        // Check if Breaking News system feed exists
+        const existing = await getFeedFromApi('system_breaking_news');
+        console.log('System Breaking News feed already exists:', existing.id);
+    } catch (e) {
+        // Doesn't exist (404) or backend unavailable, try to create it
+        console.log('Breaking News feed not found, attempting to create...');
+        try {
+            const created = await createFeedOnApi({
+                id: 'system_breaking_news',
+                name: BREAKING_NEWS_FEED.name,
+                color: BREAKING_NEWS_FEED.color,
+                sources: BREAKING_NEWS_FEED.sources,
+                filters: BREAKING_NEWS_FEED.filters,
+                display: BREAKING_NEWS_FEED.display,
+                isSystemFeed: true,
+                isPinned: true,
+            });
+            console.log('Created system Breaking News feed:', created);
+        } catch (createErr) {
+            // This is not fatal - the app can still work, feeds just won't have Breaking News
+            console.warn('Could not create system feed (backend may be unavailable or DB not initialized):', createErr.message);
+        }
+    }
+}
+
+// ============================================
 // Initialize
 // ============================================
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     // Setup research input events
     const researchInput = document.getElementById('researchInput');
     if (researchInput) {
@@ -880,8 +1093,14 @@ document.addEventListener('DOMContentLoaded', () => {
         autoRefreshToggle.classList.toggle('on', prefs.autoRefresh !== false);
     }
 
+    // Load filter options from backend
+    await loadFilterOptions();
+
+    // Ensure system feeds exist in backend
+    await ensureSystemFeedsExist();
+
     // Initial data load
-    refreshAll();
+    await refreshAll();
 
     // Start auto-refresh if enabled
     if (prefs.autoRefresh !== false) {

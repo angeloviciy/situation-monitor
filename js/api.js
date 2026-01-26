@@ -1,5 +1,6 @@
 // api.js - Backend API client for the Feed Engine
 
+// Feed Engine runs on port 3002 (legacy research server is on 3001)
 const API_BASE_URL = 'http://localhost:3002/api/v1';
 
 // Health check
@@ -13,14 +14,20 @@ export async function checkHealth() {
 
 export async function listFeeds() {
     const response = await fetch(`${API_BASE_URL}/feeds`);
-    if (!response.ok) throw new Error('Failed to list feeds');
+    if (!response.ok) {
+        throw new Error(`Failed to list feeds (${response.status})`);
+    }
     const data = await response.json();
-    return data.feeds;
+    return data.feeds || [];
 }
 
 export async function getFeedFromApi(feedId) {
     const response = await fetch(`${API_BASE_URL}/feeds/${feedId}`);
-    if (!response.ok) throw new Error('Failed to get feed');
+    if (!response.ok) {
+        const status = response.status;
+        if (status === 404) throw new Error('Feed not found');
+        throw new Error(`Failed to get feed (${status})`);
+    }
     const data = await response.json();
     return data.feed;
 }
@@ -31,7 +38,10 @@ export async function createFeedOnApi(feedConfig) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(feedConfig),
     });
-    if (!response.ok) throw new Error('Failed to create feed');
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to create feed (${response.status})`);
+    }
     const data = await response.json();
     return data.feed;
 }
@@ -139,6 +149,13 @@ export async function getClusterDetails(clusterId) {
     return await response.json();
 }
 
+// Filter options for UI population
+export async function getFilterOptions() {
+    const response = await fetch(`${API_BASE_URL}/feeds/filters/options`);
+    if (!response.ok) throw new Error('Failed to fetch filter options');
+    return await response.json();
+}
+
 // Convert backend item format to frontend format
 export function normalizeItem(backendItem) {
     return {
@@ -154,54 +171,6 @@ export function normalizeItem(backendItem) {
         clusterId: backendItem.clusterId,
         isClusterPrimary: backendItem.isClusterPrimary,
     };
-}
-
-// Convert frontend feed format to backend format
-export function feedToBackend(frontendFeed) {
-    return {
-        id: frontendFeed.id,
-        name: frontendFeed.name,
-        description: frontendFeed.description || '',
-        color: frontendFeed.color,
-        sources: frontendFeed.sources.map(s => ({
-            type: s.type || 'rss',
-            name: s.name,
-            url: s.url,
-            enabled: s.enabled !== false,
-        })),
-        filters: {
-            includeKeywords: frontendFeed.filters?.includeKeywords || [],
-            excludeKeywords: frontendFeed.filters?.excludeKeywords || [],
-            locations: frontendFeed.filters?.locations,
-            maxAge: frontendFeed.filters?.maxAge,
-        },
-        display: {
-            refreshInterval: frontendFeed.display?.refreshInterval || 5,
-            density: frontendFeed.display?.density || 'normal',
-            maxItems: frontendFeed.display?.maxItems || 50,
-            clusterDedup: frontendFeed.display?.clusterDedup || false,
-        },
-        isSystemFeed: frontendFeed.isSystemFeed || false,
-        isPinned: frontendFeed.isPinned || false,
-    };
-}
-
-// Sync local feed to backend (create if not exists, then refresh)
-export async function syncFeedToBackend(localFeed) {
-    const backendFeed = feedToBackend(localFeed);
-
-    try {
-        // Try to get existing feed
-        await getFeedFromApi(localFeed.id);
-        // Update it
-        await updateFeedOnApi(localFeed.id, backendFeed);
-    } catch {
-        // Doesn't exist, create it
-        await createFeedOnApi(backendFeed);
-    }
-
-    // Trigger refresh to populate items
-    await refreshFeedOnApi(localFeed.id);
 }
 
 // Fetch items for a feed from backend

@@ -152,6 +152,35 @@
                         >
                         <span class="feed-form-hint">Hide items containing ANY of these</span>
                     </div>
+
+                    <!-- Topics Filter -->
+                    <div class="feed-form-field">
+                        <label class="feed-form-label">Topics</label>
+                        <div id="feedTopicsContainer" class="filter-pills-container"></div>
+                        <span class="feed-form-hint">Filter by topic relevance (click to add)</span>
+                    </div>
+
+                    <!-- Entity Types Filter -->
+                    <div class="feed-form-field">
+                        <label class="feed-form-label">Entity Types</label>
+                        <div id="feedEntityTypesContainer" class="filter-checkboxes">
+                            <label><input type="checkbox" value="startup"> Startups</label>
+                            <label><input type="checkbox" value="enterprise"> Enterprises</label>
+                            <label><input type="checkbox" value="government"> Government</label>
+                            <label><input type="checkbox" value="media"> Media</label>
+                            <label><input type="checkbox" value="nonprofit"> Nonprofit</label>
+                        </div>
+                        <span class="feed-form-hint">Show only items mentioning these organization types</span>
+                    </div>
+
+                    <!-- Locations Filter -->
+                    <div class="feed-form-field feed-form-field-locations">
+                        <label class="feed-form-label">Locations</label>
+                        <input type="text" id="feedLocations" class="feed-form-input"
+                               placeholder="bay_area, nyc, europe (comma separated)">
+                        <div id="feedLocationSuggestions" class="autocomplete-suggestions"></div>
+                        <span class="feed-form-hint">Geographic regions (supports hierarchy: SF matches Bay Area)</span>
+                    </div>
                 </div>
 
                 <!-- Advanced Options -->

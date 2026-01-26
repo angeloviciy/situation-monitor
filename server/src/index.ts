@@ -6,7 +6,7 @@ import { getPool, closePool } from './db/postgres';
 import { getRedis, isRedisHealthy, closeRedis } from './db/redis';
 
 const app = express();
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.FEED_ENGINE_PORT || 3002;
 
 // Middleware
 app.use(cors());
