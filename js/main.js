@@ -81,8 +81,8 @@ async function renderFeedsList() {
                 ${feed.isSystemFeed ? '<span class="feeds-list-badge">SYSTEM</span>' : ''}
             </div>
             <div class="feeds-list-item-right">
-                <button class="feeds-list-edit" onclick="window.editFeed('${feed.id}')" title="Edit">&#9998;</button>
-                ${!feed.isSystemFeed ? `<button class="feeds-list-delete" onclick="window.confirmDeleteFeed('${feed.id}')" title="Delete">&times;</button>` : ''}
+                <button class="feeds-list-edit" onclick="window.editFeed('${feed.id}')" title="Edit">Edit</button>
+                ${!feed.isSystemFeed ? `<button class="feeds-list-delete" onclick="window.confirmDeleteFeed('${feed.id}')" title="Delete">Delete</button>` : ''}
             </div>
         </div>
     `).join('');
