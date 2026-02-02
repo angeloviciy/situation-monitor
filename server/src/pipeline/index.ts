@@ -11,6 +11,7 @@ import {
   clusterDedupFilter,
 } from './filters';
 import { saveItem, logFilterDecision, linkItemToFeed } from '../db/postgres';
+import { incrementTotalProcessed, incrementSessionProcessed } from '../db/redis';
 
 interface PipelineOptions {
   feed?: FeedConfig;
@@ -179,6 +180,12 @@ export class Pipeline {
     };
 
     console.log(`[Pipeline] Processed ${inputCount} items → ${stats.outputCount} passed (${Date.now() - startTime}ms)`);
+
+    // Update processing counters
+    if (!options.dryRun) {
+      await incrementTotalProcessed(inputCount);
+      incrementSessionProcessed(inputCount);
+    }
 
     return {
       items: items.filter(i => i.filterDecision === 'pass'),

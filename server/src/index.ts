@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { feedsRouter, sourcesRouter, debugRouter, interviewRouter } from './routes';
 import { getPool, closePool, initializeNewTables } from './db/postgres';
-import { getRedis, isRedisHealthy, closeRedis } from './db/redis';
+import { getRedis, isRedisHealthy, closeRedis, resetSessionProcessed } from './db/redis';
 import { queueProcessor } from './queue/processor';
 
 const app = express();
@@ -190,6 +190,10 @@ app.listen(PORT, () => {
     } catch (error) {
       console.warn('[Server] Redis connection failed:', error);
     }
+
+    // Reset session counter on startup
+    resetSessionProcessed();
+    console.log('[Server] Session counter reset');
 
     // Start queue processor (processes items queued when AI was unavailable)
     queueProcessor.start(60000); // Check every 60 seconds

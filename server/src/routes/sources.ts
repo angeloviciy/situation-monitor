@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { RssAdapter } from '../adapters';
 import { pipeline, getAvailableTopics, getKnownLocations, getKnownEntities, getSynonymGroups } from '../pipeline';
 import { query } from '../db/postgres';
+import { getTotalProcessed, getSessionProcessed } from '../db/redis';
 
 const router = Router();
 
@@ -182,6 +183,22 @@ router.get('/filters/synonyms', (_req: Request, res: Response) => {
   } catch (error: any) {
     console.error('[Sources] Error getting synonyms:', error);
     res.status(500).json({ error: 'Failed to get synonym groups' });
+  }
+});
+
+// GET /api/v1/sources/processing-stats - Get processing counters
+router.get('/processing-stats', async (_req: Request, res: Response) => {
+  try {
+    const totalProcessed = await getTotalProcessed();
+    const sessionProcessed = getSessionProcessed();
+
+    res.json({
+      totalProcessed,
+      sessionProcessed,
+    });
+  } catch (error: any) {
+    console.error('[Sources] Error getting processing stats:', error);
+    res.status(500).json({ error: 'Failed to get processing stats' });
   }
 });
 

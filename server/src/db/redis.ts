@@ -173,3 +173,31 @@ export async function closeRedis(): Promise<void> {
     redis = null;
   }
 }
+
+// Processing stats counters
+// Session counter (in-memory, resets on server restart)
+let sessionProcessed = 0;
+
+export async function incrementTotalProcessed(count: number = 1): Promise<number> {
+  const client = getRedis();
+  return client.incrby('feed_engine:stats:total_processed', count);
+}
+
+export async function getTotalProcessed(): Promise<number> {
+  const client = getRedis();
+  const value = await client.get('feed_engine:stats:total_processed');
+  return parseInt(value || '0', 10);
+}
+
+export function incrementSessionProcessed(count: number = 1): number {
+  sessionProcessed += count;
+  return sessionProcessed;
+}
+
+export function getSessionProcessed(): number {
+  return sessionProcessed;
+}
+
+export function resetSessionProcessed(): void {
+  sessionProcessed = 0;
+}
