@@ -12,3 +12,6 @@ server/*.db-journal
 
 # OS files
 .DS_Store
+
+# Log files
+logs/
