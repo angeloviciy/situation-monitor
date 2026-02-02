@@ -36,8 +36,8 @@ export const SOURCE_PRESETS = {
         { name: 'NPR News', url: 'https://feeds.npr.org/1001/rss.xml' },
         { name: 'Guardian World', url: 'https://www.theguardian.com/world/rss' },
         { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
-        { name: 'Reuters World', url: 'https://www.reutersagency.com/feed/?taxonomy=best-sectors&post_type=best' },
-        { name: 'AP News', url: 'https://rsshub.app/apnews/topics/apf-topnews' },
+        { name: 'Reuters Top News', url: 'https://www.reuters.com/rssFeed/topNews' },
+        { name: 'NYT World', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
     ],
 
     finance: [
@@ -55,7 +55,7 @@ export const SOURCE_PRESETS = {
         { name: 'The War Zone', url: 'https://www.thedrive.com/the-war-zone/feed' },
         { name: 'Bellingcat', url: 'https://www.bellingcat.com/feed/' },
         { name: 'Breaking Defense', url: 'https://breakingdefense.com/feed/' },
-        { name: 'CSIS', url: 'https://www.csis.org/analysis/feed' },
+        { name: 'Defense News', url: 'https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml' },
     ],
 
     science: [
@@ -67,12 +67,12 @@ export const SOURCE_PRESETS = {
     ],
 
     ai: [
-        { name: 'OpenAI Blog', url: 'https://openai.com/blog/rss/' },
         { name: 'Google AI Blog', url: 'https://blog.google/technology/ai/rss/' },
-        { name: 'DeepMind Blog', url: 'https://deepmind.com/blog/feed/basic/' },
-        { name: 'Anthropic', url: 'https://www.anthropic.com/rss.xml' },
         { name: 'ML News', url: 'https://www.marktechpost.com/feed/' },
-        { name: 'Papers With Code', url: 'https://paperswithcode.com/rss' },
+        { name: 'AI News', url: 'https://www.artificialintelligence-news.com/feed/' },
+        { name: 'VentureBeat AI', url: 'https://venturebeat.com/category/ai/feed/' },
+        { name: 'MIT AI News', url: 'https://news.mit.edu/topic/artificial-intelligence2/feed' },
+        { name: 'The Batch (DeepLearning.ai)', url: 'https://www.deeplearning.ai/the-batch/feed/' },
     ],
 };
 

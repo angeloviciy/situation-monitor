@@ -1,0 +1,37 @@
+{
+  "name": "ai-first-pipeline",
+  "description": "AI-first pipeline: cheap filters, then AI Primary makes all decisions",
+  "pipeline": {
+    "stages": ["Exact Dedup", "Blocklist", "Age Filter", "Entity Extraction", "Topic Classification", "AI Primary", "Clustering", "Cluster Dedup"],
+    "dryRun": true
+  },
+  "dedup": {
+    "enabled": true,
+    "checkUrl": true,
+    "checkSimHash": true,
+    "simHashThreshold": 3
+  },
+  "blocklist": {
+    "enabled": true,
+    "useDefaults": true
+  },
+  "age": {
+    "enabled": true,
+    "maxAge": 72
+  },
+  "nlp": {
+    "enabled": false
+  },
+  "cluster": {
+    "enabled": true,
+    "clusterDedup": true,
+    "similarityThreshold": 0.4
+  },
+  "ai": {
+    "enabled": false
+  },
+  "aiPrimary": {
+    "enabled": true,
+    "mockResponses": true
+  }
+}

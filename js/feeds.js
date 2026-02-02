@@ -99,6 +99,7 @@ export async function getFeed(feedId) {
 export async function createFeed(feedData) {
     const backendPayload = {
         name: feedData.name,
+        description: feedData.description || '', // AI-first: primary filter criteria
         color: feedData.color || FEED_COLORS[0],
         sources: feedData.sources || [],
         filters: {
@@ -113,6 +114,7 @@ export async function createFeed(feedData) {
             refreshInterval: feedData.refreshInterval || 5,
             density: feedData.density || 'normal',
             maxItems: feedData.maxItems || 50,
+            clusterDedup: true,
         },
         isSystemFeed: feedData.isSystemFeed || false,
         isPinned: feedData.isPinned || false,

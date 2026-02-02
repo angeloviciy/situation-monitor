@@ -78,7 +78,33 @@ export interface NormalizedItem {
 }
 
 export type FilterDecision = 'pass' | 'reject' | 'uncertain';
-export type FilterTier = 'dedup' | 'blocklist' | 'nlp' | 'cluster' | 'ai';
+export type FilterTier = 'dedup' | 'blocklist' | 'nlp' | 'cluster' | 'ai' | 'age' | 'ai_primary';
+
+// Queued item for when AI is unavailable
+export interface QueuedItem {
+  id: number;
+  itemId: string;
+  feedId: string;
+  rawItem: RawItem;
+  queuedAt: Date;
+  retryCount: number;
+  lastError: string | null;
+  status: 'pending' | 'processing' | 'failed';
+}
+
+// Interview session for chat-based feed creation
+export interface InterviewMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface InterviewSession {
+  id: string;
+  messages: InterviewMessage[];
+  generatedDescription: string | null;
+  status: 'active' | 'completed' | 'abandoned';
+  createdAt: Date;
+}
 
 export interface FilterResult {
   decision: FilterDecision;

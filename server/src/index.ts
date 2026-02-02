@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { feedsRouter, sourcesRouter, debugRouter } from './routes';
-import { getPool, closePool } from './db/postgres';
+import { feedsRouter, sourcesRouter, debugRouter, interviewRouter } from './routes';
+import { getPool, closePool, initializeNewTables } from './db/postgres';
 import { getRedis, isRedisHealthy, closeRedis } from './db/redis';
+import { queueProcessor } from './queue/processor';
 
 const app = express();
 const PORT = process.env.FEED_ENGINE_PORT || 3002;
@@ -64,6 +65,7 @@ app.get('/api/v1/health', async (_req, res) => {
 app.use('/api/v1/feeds', feedsRouter);
 app.use('/api/v1/sources', sourcesRouter);
 app.use('/api/v1/debug', debugRouter);
+app.use('/api/v1/interview', interviewRouter);
 
 // Legacy research endpoint proxy (forwards to existing server on 3001)
 // This allows the feed engine to coexist with the existing server during migration
@@ -118,6 +120,14 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 const shutdown = async () => {
   console.log('\n[Server] Shutting down...');
 
+  // Stop queue processor
+  try {
+    queueProcessor.stop();
+    console.log('[Server] Queue processor stopped');
+  } catch (error) {
+    console.error('[Server] Error stopping queue processor:', error);
+  }
+
   try {
     await closePool();
     console.log('[Server] Postgres connection closed');
@@ -157,23 +167,34 @@ app.listen(PORT, () => {
 ║    POST /api/v1/sources/preview    Preview source              ║
 ║    POST /api/v1/sources/validate   Validate source             ║
 ║    GET  /api/v1/debug/filter-log/:id   Get filter log          ║
+║    POST /api/v1/interview/start        Start feed interview    ║
+║    POST /api/v1/interview/:id/message  Send interview message  ║
 ╚════════════════════════════════════════════════════════════════╝
   `);
 
-  // Initialize connections
-  try {
-    getPool();
-    console.log('[Server] Postgres pool initialized');
-  } catch (error) {
-    console.warn('[Server] Postgres connection failed:', error);
-  }
+  // Initialize connections (async wrapper)
+  (async () => {
+    try {
+      getPool();
+      console.log('[Server] Postgres pool initialized');
 
-  try {
-    getRedis();
-    console.log('[Server] Redis client initialized');
-  } catch (error) {
-    console.warn('[Server] Redis connection failed:', error);
-  }
+      // Initialize new tables for AI-first pipeline
+      await initializeNewTables();
+    } catch (error) {
+      console.warn('[Server] Postgres connection failed:', error);
+    }
+
+    try {
+      getRedis();
+      console.log('[Server] Redis client initialized');
+    } catch (error) {
+      console.warn('[Server] Redis connection failed:', error);
+    }
+
+    // Start queue processor (processes items queued when AI was unavailable)
+    queueProcessor.start(60000); // Check every 60 seconds
+    console.log('[Server] Queue processor started');
+  })();
 });
 
 export default app;

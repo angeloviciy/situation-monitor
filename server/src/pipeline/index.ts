@@ -6,9 +6,9 @@ import { clusterer } from './clusterer';
 import {
   dedupFilter,
   blocklistFilter,
-  nlpRulesFilter,
+  ageFilter,
+  aiPrimaryFilter,
   clusterDedupFilter,
-  aiArbiterFilter,
 } from './filters';
 import { saveItem, logFilterDecision, linkItemToFeed } from '../db/postgres';
 
@@ -31,33 +31,39 @@ export class Pipeline {
   private stages: FilterStage[];
 
   constructor() {
-    // Stage order is critical: cheap filters first, enrichment before filters that need it
+    // AI-FIRST PIPELINE: cheap filters first, then AI makes all decisions
+    // Stage order is critical for cost optimization
     this.stages = [
       // Stage 1: Exact Dedup [FILTER] - ~1μs, highest reject rate
+      // Also catches items already processed (pass or reject) from previous runs
       dedupFilter,
 
       // Stage 2: Blocklist [FILTER] - ~10μs, catches spam
       blocklistFilter,
 
-      // Stage 3: Entity Extraction [ENRICH] - ~2-3ms, required for NLP rules
-      // Now includes geo normalization and entity typing
+      // Stage 3: Age Filter [FILTER] - ~1μs, rejects old items
+      // Extracted from old nlpRulesFilter for early rejection
+      ageFilter,
+
+      // Stage 4: Entity Extraction [ENRICH] - ~2-3ms
+      // Provides context for AI decision
       entityExtractor,
 
-      // Stage 3.5: Topic Classification [ENRICH] - ~1ms, scores topics
+      // Stage 5: Topic Classification [ENRICH] - ~1ms
+      // Provides context for AI decision
       topicClassifier,
 
-      // Stage 4: NLP Rules [FILTER] - ~1-2ms, applies user preferences
-      // Now uses synonym expansion, geo hierarchy, topic scores, entity types
-      nlpRulesFilter,
+      // Stage 6: AI Primary [FILTER] - ~500ms, THE decision maker
+      // Judges every item against feed's natural language description
+      // REPLACES: nlpRulesFilter + aiArbiterFilter
+      // ALWAYS sets storeAnyway: true to persist all decisions for dedup
+      aiPrimaryFilter,
 
-      // Stage 5: Clustering [ENRICH] - ~5ms, groups related articles
+      // Stage 7: Clustering [ENRICH] - ~5ms, groups related articles
       clusterer,
 
-      // Stage 6: Cluster Dedup [FILTER] - ~0μs, optional per-feed
+      // Stage 8: Cluster Dedup [FILTER] - ~0μs, optional per-feed
       clusterDedupFilter,
-
-      // Stage 7: AI Arbiter [FILTER] - ~500ms, only for uncertain items
-      aiArbiterFilter,
     ];
   }
 

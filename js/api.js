@@ -178,3 +178,52 @@ export async function fetchFeedItemsFromBackend(feedId, maxItems = 50) {
     const result = await getFeedItems(feedId, { limit: maxItems });
     return result.items.map(normalizeItem);
 }
+
+// Interview API for AI-first feed creation
+
+export async function startInterview() {
+    const response = await fetch(`${API_BASE_URL}/interview/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || 'Failed to start interview');
+    }
+    return await response.json();
+}
+
+export async function sendInterviewMessage(sessionId, message) {
+    const response = await fetch(`${API_BASE_URL}/interview/${sessionId}/message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+    });
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || 'Failed to send message');
+    }
+    return await response.json();
+}
+
+export async function getInterviewSession(sessionId) {
+    const response = await fetch(`${API_BASE_URL}/interview/${sessionId}`);
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || 'Failed to get session');
+    }
+    return await response.json();
+}
+
+export async function regenerateDescription(sessionId, feedback) {
+    const response = await fetch(`${API_BASE_URL}/interview/${sessionId}/regenerate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback }),
+    });
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || 'Failed to regenerate');
+    }
+    return await response.json();
+}

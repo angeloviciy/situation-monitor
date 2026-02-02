@@ -6,6 +6,10 @@ import {
   FeedConfig,
   FilterDecision,
   FilterTier,
+  QueuedItem,
+  InterviewSession,
+  InterviewMessage,
+  RawItem,
 } from '../types';
 
 let pool: Pool | null = null;
@@ -369,6 +373,182 @@ function rowToFeed(row: any): FeedConfig {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+// Pending Queue - for items when AI is unavailable
+
+export async function queueItemForLater(
+  item: NormalizedItem,
+  feedId: string,
+  rawItem: RawItem
+): Promise<void> {
+  await query(
+    `INSERT INTO pending_queue (item_id, feed_id, raw_item)
+     VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING`,
+    [item.id, feedId, JSON.stringify(rawItem)]
+  );
+}
+
+export async function getQueuedItems(limit: number = 50): Promise<QueuedItem[]> {
+  const result = await query(
+    `SELECT * FROM pending_queue
+     WHERE status = 'pending'
+     ORDER BY queued_at ASC
+     LIMIT $1`,
+    [limit]
+  );
+
+  return result.rows.map(row => ({
+    id: row.id,
+    itemId: row.item_id,
+    feedId: row.feed_id,
+    rawItem: typeof row.raw_item === 'string' ? JSON.parse(row.raw_item) : row.raw_item,
+    queuedAt: new Date(row.queued_at),
+    retryCount: row.retry_count,
+    lastError: row.last_error,
+    status: row.status,
+  }));
+}
+
+export async function markQueueItemProcessing(id: number): Promise<void> {
+  await query(
+    `UPDATE pending_queue SET status = 'processing' WHERE id = $1`,
+    [id]
+  );
+}
+
+export async function markQueueItemProcessed(id: number): Promise<void> {
+  await query(`DELETE FROM pending_queue WHERE id = $1`, [id]);
+}
+
+export async function markQueueItemFailed(id: number, error: string): Promise<void> {
+  await query(
+    `UPDATE pending_queue
+     SET status = 'failed', last_error = $2, retry_count = retry_count + 1
+     WHERE id = $1`,
+    [id, error]
+  );
+}
+
+export async function resetStaleQueueItems(): Promise<void> {
+  // Reset items stuck in 'processing' for more than 5 minutes
+  await query(
+    `UPDATE pending_queue
+     SET status = 'pending'
+     WHERE status = 'processing'
+     AND queued_at < NOW() - INTERVAL '5 minutes'`
+  );
+}
+
+// Interview Sessions
+
+export async function createInterviewSession(id: string): Promise<InterviewSession> {
+  await query(
+    `INSERT INTO interview_sessions (id, messages, generated_description, status, created_at)
+     VALUES ($1, '[]', NULL, 'active', NOW())`,
+    [id]
+  );
+
+  return {
+    id,
+    messages: [],
+    generatedDescription: null,
+    status: 'active',
+    createdAt: new Date(),
+  };
+}
+
+export async function getInterviewSession(id: string): Promise<InterviewSession | null> {
+  const result = await query(
+    `SELECT * FROM interview_sessions WHERE id = $1`,
+    [id]
+  );
+
+  if (result.rows.length === 0) return null;
+
+  const row = result.rows[0];
+  return {
+    id: row.id,
+    messages: typeof row.messages === 'string' ? JSON.parse(row.messages) : row.messages,
+    generatedDescription: row.generated_description,
+    status: row.status,
+    createdAt: new Date(row.created_at),
+  };
+}
+
+export async function updateInterviewSession(
+  id: string,
+  updates: {
+    messages?: InterviewMessage[];
+    generatedDescription?: string | null;
+    status?: 'active' | 'completed' | 'abandoned';
+  }
+): Promise<void> {
+  const setClauses: string[] = [];
+  const params: any[] = [];
+  let paramIndex = 1;
+
+  if (updates.messages !== undefined) {
+    setClauses.push(`messages = $${paramIndex++}`);
+    params.push(JSON.stringify(updates.messages));
+  }
+  if (updates.generatedDescription !== undefined) {
+    setClauses.push(`generated_description = $${paramIndex++}`);
+    params.push(updates.generatedDescription);
+  }
+  if (updates.status !== undefined) {
+    setClauses.push(`status = $${paramIndex++}`);
+    params.push(updates.status);
+  }
+
+  if (setClauses.length === 0) return;
+
+  params.push(id);
+  await query(
+    `UPDATE interview_sessions SET ${setClauses.join(', ')} WHERE id = $${paramIndex}`,
+    params
+  );
+}
+
+export async function deleteInterviewSession(id: string): Promise<void> {
+  await query(`DELETE FROM interview_sessions WHERE id = $1`, [id]);
+}
+
+// Initialize new tables (call this on startup or via migration)
+export async function initializeNewTables(): Promise<void> {
+  // Create pending_queue table
+  await query(`
+    CREATE TABLE IF NOT EXISTS pending_queue (
+      id BIGSERIAL PRIMARY KEY,
+      item_id TEXT NOT NULL,
+      feed_id TEXT NOT NULL,
+      raw_item JSONB NOT NULL,
+      queued_at TIMESTAMPTZ DEFAULT NOW(),
+      retry_count INTEGER DEFAULT 0,
+      last_error TEXT,
+      status TEXT DEFAULT 'pending'
+    )
+  `);
+
+  // Create index for efficient queue processing
+  await query(`
+    CREATE INDEX IF NOT EXISTS idx_pending_queue_status
+    ON pending_queue(status, queued_at)
+  `);
+
+  // Create interview_sessions table
+  await query(`
+    CREATE TABLE IF NOT EXISTS interview_sessions (
+      id TEXT PRIMARY KEY,
+      messages JSONB DEFAULT '[]',
+      generated_description TEXT,
+      status TEXT DEFAULT 'active',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+
+  console.log('[Postgres] New tables initialized (pending_queue, interview_sessions)');
 }
 
 export async function closePool(): Promise<void> {

@@ -1,7 +1,7 @@
 // main.js - Application entry point for feed-based system
 
 import { setStatus } from './utils.js';
-import { fetchFeedItemsFromBackend, refreshFeedOnApi, getFilterOptions, createFeedOnApi, getFeedFromApi } from './api.js';
+import { fetchFeedItemsFromBackend, refreshFeedOnApi, getFilterOptions, createFeedOnApi, getFeedFromApi, startInterview, sendInterviewMessage } from './api.js';
 import { FEED_COLORS, SOURCE_PRESETS, BREAKING_NEWS_FEED } from './presets.js';
 import {
     loadFeeds, createFeed, updateFeed, deleteFeed,
@@ -23,6 +23,8 @@ let feedsData = {}; // { feedId: items[] }
 let selectedSources = []; // For feed form
 let refreshInterval = null;
 let filterOptions = null; // Cached filter options from backend
+let currentInterviewSession = null; // Interview session state
+let interviewLoading = false; // Prevent double-sends
 
 // ============================================
 // Mode Switching
@@ -213,19 +215,23 @@ export async function openFeedForm(feedId = null) {
 
     // Reset form
     selectedSources = [];
+    currentInterviewSession = null;
     document.getElementById('feedName').value = '';
-    document.getElementById('feedIncludeKeywords').value = '';
-    document.getElementById('feedExcludeKeywords').value = '';
+    document.getElementById('feedDescription').value = '';
     document.getElementById('feedRefreshInterval').value = '5';
     document.getElementById('feedDensity').value = 'normal';
     document.getElementById('feedMaxAge').value = '0';
     document.getElementById('feedMaxItems').value = '50';
-    document.getElementById('feedLocations').value = '';
+    document.getElementById('interviewSessionId').value = '';
 
-    // Reset entity type checkboxes
-    document.querySelectorAll('#feedEntityTypesContainer input[type="checkbox"]').forEach(cb => {
-        cb.checked = false;
-    });
+    // Reset interview UI
+    document.getElementById('interviewChat').style.display = 'block';
+    document.getElementById('interviewMessages').innerHTML = '';
+    document.getElementById('interviewInput').value = '';
+    document.getElementById('interviewInput').disabled = false;
+    document.getElementById('descriptionField').style.display = 'none';
+    document.getElementById('interviewSkip').style.display = 'block';
+    document.getElementById('toSourcesBtn').disabled = true;
 
     // Reset preset buttons
     document.querySelectorAll('.source-preset').forEach(btn => {
@@ -235,12 +241,8 @@ export async function openFeedForm(feedId = null) {
     // Render colors
     renderColorPicker();
 
-    // Render topic pills
-    renderTopicPills();
-    setupLocationAutocomplete();
-
     if (feedId) {
-        // Edit mode
+        // Edit mode - skip interview, go directly to sources
         const feed = await getFeed(feedId);
         if (!feed) return;
 
@@ -250,8 +252,7 @@ export async function openFeedForm(feedId = null) {
 
         // Populate form
         document.getElementById('feedName').value = feed.name;
-        document.getElementById('feedIncludeKeywords').value = (feed.filters?.includeKeywords || []).join(', ');
-        document.getElementById('feedExcludeKeywords').value = (feed.filters?.excludeKeywords || []).join(', ');
+        document.getElementById('feedDescription').value = feed.description || '';
         document.getElementById('feedRefreshInterval').value = feed.display?.refreshInterval || 5;
         document.getElementById('feedDensity').value = feed.display?.density || 'normal';
         document.getElementById('feedMaxAge').value = feed.filters?.maxAge || 0;
@@ -263,36 +264,35 @@ export async function openFeedForm(feedId = null) {
         // Load sources
         selectedSources = [...(feed.sources || [])];
 
-        // Populate topics
-        if (feed.filters?.topics) {
-            feed.filters.topics.forEach(({topic, minScore}) => {
-                const pill = document.querySelector(`.topic-pill[data-topic="${topic}"]`);
-                if (pill) {
-                    pill.classList.add('selected');
-                    const scoreInput = pill.querySelector('.score-input');
-                    scoreInput.value = minScore;
-                    scoreInput.style.display = 'inline';
-                    pill.querySelector('.remove-btn').style.display = 'inline';
-                }
-            });
-        }
+        // Show description field for editing
+        document.getElementById('descriptionField').style.display = 'block';
+        document.getElementById('interviewChat').style.display = 'none';
+        document.getElementById('interviewSkip').style.display = 'none';
+        document.getElementById('toSourcesBtn').disabled = false;
 
-        // Populate entity types
-        if (feed.filters?.entityTypes) {
-            feed.filters.entityTypes.forEach(type => {
-                const checkbox = document.querySelector(`#feedEntityTypesContainer input[value="${type}"]`);
-                if (checkbox) checkbox.checked = true;
-            });
-        }
-
-        // Populate locations
-        document.getElementById('feedLocations').value = (feed.filters?.locations || []).join(', ');
+        // Hide step indicator in edit mode - show single view
+        document.getElementById('feedFormSteps').style.display = 'none';
+        document.querySelectorAll('.feed-form-step').forEach(el => {
+            el.style.display = 'block';
+        });
+        document.querySelectorAll('.feed-form-nav').forEach(el => {
+            el.style.display = 'none';
+        });
     } else {
-        // Create mode
+        // Create mode - start with step 1
         titleEl.textContent = 'Create Feed';
         saveBtn.textContent = 'Create Feed';
         editIdEl.value = '';
         selectFeedColor(FEED_COLORS[0]);
+
+        // Show step indicator and navigation
+        document.getElementById('feedFormSteps').style.display = 'flex';
+        document.querySelectorAll('.feed-form-nav').forEach(el => {
+            el.style.display = 'flex';
+        });
+
+        // Start at step 1
+        showFormStep('basic');
     }
 
     renderSelectedSources();
@@ -302,6 +302,153 @@ export async function openFeedForm(feedId = null) {
 export function closeFeedForm() {
     document.getElementById('feedFormOverlay').classList.remove('open');
     selectedSources = [];
+    currentInterviewSession = null;
+}
+
+// ============================================
+// Form Step Navigation
+// ============================================
+
+export function showFormStep(step) {
+    // Hide all steps
+    document.querySelectorAll('.feed-form-step').forEach(el => {
+        el.style.display = 'none';
+    });
+
+    // Update step indicators
+    document.querySelectorAll('.form-step').forEach(el => {
+        el.classList.remove('active');
+        if (el.dataset.step === step) {
+            el.classList.add('active');
+        }
+    });
+
+    // Show target step
+    if (step === 'basic') {
+        document.getElementById('stepBasic').style.display = 'block';
+    } else if (step === 'interview') {
+        document.getElementById('stepInterview').style.display = 'block';
+        // Start interview if not already started and creating new feed
+        const editId = document.getElementById('feedEditId').value;
+        if (!editId && !currentInterviewSession) {
+            startInterviewFlow();
+        }
+    } else if (step === 'sources') {
+        document.getElementById('stepSources').style.display = 'block';
+    }
+}
+
+// ============================================
+// Interview Flow
+// ============================================
+
+async function startInterviewFlow() {
+    const messagesEl = document.getElementById('interviewMessages');
+    const inputEl = document.getElementById('interviewInput');
+    const skipEl = document.getElementById('interviewSkip');
+    const descField = document.getElementById('descriptionField');
+
+    // Reset UI
+    messagesEl.innerHTML = '<div class="interview-loading">Starting interview...</div>';
+    inputEl.disabled = true;
+    descField.style.display = 'none';
+    skipEl.style.display = 'block';
+
+    try {
+        const result = await startInterview();
+        currentInterviewSession = {
+            id: result.sessionId,
+            status: result.status,
+        };
+
+        document.getElementById('interviewSessionId').value = result.sessionId;
+
+        // Show assistant message
+        messagesEl.innerHTML = '';
+        addInterviewMessage('assistant', result.message);
+        inputEl.disabled = false;
+        inputEl.focus();
+
+    } catch (error) {
+        console.error('Failed to start interview:', error);
+        messagesEl.innerHTML = `<div class="interview-error">Failed to start interview: ${error.message}</div>`;
+        // Show manual description input as fallback
+        skipInterview();
+    }
+}
+
+function addInterviewMessage(role, content) {
+    const messagesEl = document.getElementById('interviewMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `interview-message ${role}`;
+    messageDiv.innerHTML = `<div class="interview-message-content">${escapeHtml(content)}</div>`;
+    messagesEl.appendChild(messageDiv);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+export async function sendInterviewResponse() {
+    if (interviewLoading || !currentInterviewSession) return;
+
+    const inputEl = document.getElementById('interviewInput');
+    const message = inputEl.value.trim();
+
+    if (!message) return;
+
+    interviewLoading = true;
+    inputEl.disabled = true;
+
+    // Show user message
+    addInterviewMessage('user', message);
+    inputEl.value = '';
+
+    // Show loading indicator
+    const loadingDiv = document.createElement('div');
+    loadingDiv.className = 'interview-message assistant loading';
+    loadingDiv.innerHTML = '<div class="interview-message-content">Thinking...</div>';
+    document.getElementById('interviewMessages').appendChild(loadingDiv);
+
+    try {
+        const result = await sendInterviewMessage(currentInterviewSession.id, message);
+
+        // Remove loading indicator
+        loadingDiv.remove();
+
+        // Show assistant response
+        addInterviewMessage('assistant', result.message);
+
+        // Check if description was generated
+        if (result.description) {
+            currentInterviewSession.status = 'completed';
+            document.getElementById('feedDescription').value = result.description;
+            document.getElementById('descriptionField').style.display = 'block';
+            document.getElementById('interviewSkip').style.display = 'none';
+            document.getElementById('toSourcesBtn').disabled = false;
+
+            // Scroll to description
+            document.getElementById('descriptionField').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        inputEl.disabled = false;
+        if (result.status === 'active') {
+            inputEl.focus();
+        }
+
+    } catch (error) {
+        console.error('Interview error:', error);
+        loadingDiv.innerHTML = `<div class="interview-message-content interview-error">Error: ${error.message}</div>`;
+        inputEl.disabled = false;
+    } finally {
+        interviewLoading = false;
+    }
+}
+
+export function skipInterview() {
+    // Hide interview chat, show description textarea
+    document.getElementById('interviewChat').style.display = 'none';
+    document.getElementById('descriptionField').style.display = 'block';
+    document.getElementById('interviewSkip').style.display = 'none';
+    document.getElementById('toSourcesBtn').disabled = false;
+    document.getElementById('feedDescription').focus();
 }
 
 function renderColorPicker() {
@@ -437,6 +584,7 @@ export function saveCustomRss() {
 export async function saveFeedFromForm() {
     const editId = document.getElementById('feedEditId').value;
     const name = document.getElementById('feedName').value.trim();
+    const description = document.getElementById('feedDescription').value.trim();
 
     if (!name) {
         alert('Please enter a feed name');
@@ -448,57 +596,41 @@ export async function saveFeedFromForm() {
         return;
     }
 
-    // Collect topics with scores
-    const topics = [];
-    document.querySelectorAll('.topic-pill.selected').forEach(pill => {
-        topics.push({
-            topic: pill.dataset.topic,
-            minScore: parseFloat(pill.querySelector('.score-input').value) || 0.5
-        });
-    });
-
-    // Collect entity types
-    const entityTypes = [];
-    document.querySelectorAll('#feedEntityTypesContainer input:checked').forEach(cb => {
-        entityTypes.push(cb.value);
-    });
-
-    // Collect locations
-    const locations = parseKeywords(document.getElementById('feedLocations').value);
+    // For AI-first filtering, description is highly recommended
+    if (!description && !editId) {
+        const proceed = confirm('No description provided. AI filtering will be disabled for this feed. Continue anyway?');
+        if (!proceed) return;
+    }
 
     const feedData = {
         name,
+        description, // AI-first: description is the primary filter
         color: getSelectedColor(),
         sources: selectedSources,
-        includeKeywords: parseKeywords(document.getElementById('feedIncludeKeywords').value),
-        excludeKeywords: parseKeywords(document.getElementById('feedExcludeKeywords').value),
         refreshInterval: parseInt(document.getElementById('feedRefreshInterval').value) || 5,
         density: document.getElementById('feedDensity').value || 'normal',
         maxAge: parseInt(document.getElementById('feedMaxAge').value) || 0,
         maxItems: parseInt(document.getElementById('feedMaxItems').value) || 50,
-        topics,
-        entityTypes,
-        locations
     };
 
     try {
         if (editId) {
             await updateFeed(editId, {
                 name: feedData.name,
+                description: feedData.description,
                 color: feedData.color,
                 sources: feedData.sources,
                 filters: {
-                    includeKeywords: feedData.includeKeywords,
-                    excludeKeywords: feedData.excludeKeywords,
                     maxAge: feedData.maxAge,
-                    topics: feedData.topics,
-                    entityTypes: feedData.entityTypes,
-                    locations: feedData.locations
+                    // Legacy filters cleared - using AI-first approach
+                    includeKeywords: [],
+                    excludeKeywords: [],
                 },
                 display: {
                     refreshInterval: feedData.refreshInterval,
                     density: feedData.density,
-                    maxItems: feedData.maxItems
+                    maxItems: feedData.maxItems,
+                    clusterDedup: true,
                 }
             });
         } else {
@@ -1023,6 +1155,9 @@ window.confirmDeleteFeed = confirmDeleteFeed;
 window.togglePreference = togglePreference;
 window.resetAllData = resetAllData;
 window.refreshAll = refreshAll;
+window.showFormStep = showFormStep;
+window.sendInterviewResponse = sendInterviewResponse;
+window.skipInterview = skipInterview;
 window.importPresetFeeds = async () => {
     await importPresetFeeds();
     await refreshAll();

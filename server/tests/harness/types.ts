@@ -100,6 +100,15 @@ export interface FilterConfig {
     mockResponses?: boolean;
     maxRequestsPerMinute?: number;
   };
+  // AI-first pipeline options
+  age?: {
+    enabled: boolean;
+    maxAge?: number;  // hours
+  };
+  aiPrimary?: {
+    enabled: boolean;
+    mockResponses?: boolean;
+  };
 }
 
 export interface ItemTrace {

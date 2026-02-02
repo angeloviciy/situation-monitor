@@ -12,6 +12,7 @@ import {
 import { normalizer, computeSimHash, hammingDistance } from '../../src/pipeline/normalizer';
 import { BlocklistFilter } from '../../src/pipeline/filters/blocklist';
 import { NlpRulesFilter } from '../../src/pipeline/filters/nlp-rules';
+import { AgeFilter } from '../../src/pipeline/filters/age';
 import { ClusterDedupFilter } from '../../src/pipeline/filters/cluster-dedup';
 import { entityExtractor } from '../../src/pipeline/entity-extractor';
 import { topicClassifier } from '../../src/pipeline/topic-classifier';
@@ -63,7 +64,7 @@ class MockDedupFilter {
   }
 }
 
-// Mock AI arbiter that uses configurable responses
+// Mock AI arbiter that uses configurable responses (legacy)
 class MockAiArbiter {
   name = 'AI Arbiter';
   tier: FilterTier = 'ai';
@@ -92,6 +93,52 @@ class MockAiArbiter {
 
     // Fail open
     return { decision: 'pass', reason: 'ai_unavailable', confidence: 0.5 };
+  }
+}
+
+// Mock AI Primary filter for AI-first pipeline testing
+class MockAiPrimary {
+  name = 'AI Primary';
+  tier: FilterTier = 'ai_primary';
+  type: 'filter' = 'filter';
+  private mockResponses: boolean;
+
+  constructor(mockResponses: boolean = true) {
+    this.mockResponses = mockResponses;
+  }
+
+  async process(item: NormalizedItem, context: FilterContext): Promise<FilterResult> {
+    const feed = context.feed;
+
+    // If no feed description, pass through (can't filter without criteria)
+    if (!feed?.description) {
+      return { decision: 'pass', storeAnyway: true };
+    }
+
+    if (this.mockResponses) {
+      // Mock AI decision based on title/description matching feed description keywords
+      const text = `${item.title} ${item.description || ''}`.toLowerCase();
+      const descWords = feed.description.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+
+      // Count matching keywords
+      let matchCount = 0;
+      for (const word of descWords) {
+        if (text.includes(word)) {
+          matchCount++;
+        }
+      }
+
+      // Pass if at least 20% of description keywords match
+      const matchRatio = descWords.length > 0 ? matchCount / descWords.length : 0;
+      if (matchRatio >= 0.2) {
+        return { decision: 'pass', reason: 'ai_mock_relevant', storeAnyway: true };
+      } else {
+        return { decision: 'reject', reason: 'ai_mock_not_relevant', storeAnyway: true };
+      }
+    }
+
+    // Fail open
+    return { decision: 'pass', reason: 'ai_unavailable', storeAnyway: true };
   }
 }
 
@@ -237,6 +284,9 @@ export class TestPipelineRunner {
       return stages;
     }
 
+    // Check if using AI-first pipeline (aiPrimary enabled)
+    const isAiFirstPipeline = this.config.aiPrimary?.enabled;
+
     // Otherwise, use full pipeline with enabled filters
     if (this.config.dedup?.enabled !== false) {
       stages.push(this.createStage('Exact Dedup')!);
@@ -246,23 +296,43 @@ export class TestPipelineRunner {
       stages.push(this.createStage('Blocklist')!);
     }
 
-    // Entity extraction (always runs if NLP or clustering enabled)
-    if (this.config.nlp?.enabled !== false || this.config.cluster?.enabled !== false) {
+    // AI-first pipeline: Age filter comes before entity extraction
+    if (isAiFirstPipeline && this.config.age?.enabled !== false) {
+      stages.push(this.createStage('Age Filter')!);
+    }
+
+    // Entity extraction (always runs if NLP, clustering, or AI Primary enabled)
+    if (this.config.nlp?.enabled !== false || this.config.cluster?.enabled !== false || isAiFirstPipeline) {
       stages.push(this.createStage('Entity Extraction')!);
     }
 
-    if (this.config.nlp?.enabled !== false) {
-      stages.push(this.createStage('NLP Rules')!);
+    // Topic classification for AI context
+    if (isAiFirstPipeline || this.config.nlp?.topics?.length) {
+      stages.push(this.createStage('Topic Classification')!);
+    }
+
+    // AI-first pipeline: AI Primary is THE decision maker
+    if (isAiFirstPipeline) {
+      stages.push(this.createStage('AI Primary')!);
+    } else {
+      // Legacy pipeline: NLP Rules + AI Arbiter
+      if (this.config.nlp?.enabled !== false) {
+        stages.push(this.createStage('NLP Rules')!);
+      }
     }
 
     // Note: Clustering enrichment not fully implemented in test harness
     // We rely on pre-assigned cluster data for cluster dedup tests
+    if (this.config.cluster?.enabled !== false) {
+      stages.push(this.createStage('Clustering')!);
+    }
 
     if (this.config.cluster?.enabled !== false && this.config.cluster?.clusterDedup) {
       stages.push(this.createStage('Cluster Dedup')!);
     }
 
-    if (this.config.ai?.enabled) {
+    // Legacy AI Arbiter (only for non-AI-first pipeline)
+    if (!isAiFirstPipeline && this.config.ai?.enabled) {
       stages.push(this.createStage('AI Arbiter')!);
     }
 
@@ -311,6 +381,16 @@ export class TestPipelineRunner {
       case 'AI Arbiter': {
         const filter = new MockAiArbiter(this.config.ai?.mockResponses ?? true);
         return { name, tier: 'ai', process: (item, ctx) => filter.process(item, ctx) };
+      }
+
+      case 'Age Filter': {
+        const filter = new AgeFilter();
+        return { name, tier: 'age', process: (item, ctx) => filter.process(item, ctx) };
+      }
+
+      case 'AI Primary': {
+        const filter = new MockAiPrimary(this.config.ai?.mockResponses ?? true);
+        return { name, tier: 'ai_primary', process: (item, ctx) => filter.process(item, ctx) };
       }
 
       case 'Clustering': {

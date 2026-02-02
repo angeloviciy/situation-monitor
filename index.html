@@ -72,161 +72,179 @@
 
             <div class="feed-form-body">
                 <input type="hidden" id="feedEditId">
+                <input type="hidden" id="interviewSessionId">
 
-                <!-- Basic Info -->
-                <div class="feed-form-section">
-                    <div class="feed-form-field">
-                        <label class="feed-form-label">Feed Name *</label>
-                        <input
-                            type="text"
-                            class="feed-form-input"
-                            id="feedName"
-                            placeholder="e.g., AI & Tech Disruption"
-                            maxlength="50"
-                        >
-                    </div>
-
-                    <div class="feed-form-field">
-                        <label class="feed-form-label">Color</label>
-                        <div class="feed-form-colors" id="feedColors"></div>
-                    </div>
+                <!-- Step Indicator -->
+                <div class="feed-form-steps" id="feedFormSteps">
+                    <div class="form-step active" data-step="basic">1. Basics</div>
+                    <div class="form-step" data-step="interview">2. What to Monitor</div>
+                    <div class="form-step" data-step="sources">3. Sources</div>
                 </div>
 
-                <!-- Sources -->
-                <div class="feed-form-section">
-                    <div class="feed-form-section-header">
-                        <span class="feed-form-section-title">Sources</span>
-                        <button class="feed-form-add-source" onclick="window.addCustomSource()">
-                            + Add Custom RSS
-                        </button>
-                    </div>
-
-                    <div class="feed-form-presets">
-                        <button class="source-preset" data-preset="tech" onclick="window.toggleSourcePreset('tech', this)">
-                            Tech / AI
-                        </button>
-                        <button class="source-preset" data-preset="world" onclick="window.toggleSourcePreset('world', this)">
-                            World News
-                        </button>
-                        <button class="source-preset" data-preset="finance" onclick="window.toggleSourcePreset('finance', this)">
-                            Finance
-                        </button>
-                        <button class="source-preset" data-preset="defense" onclick="window.toggleSourcePreset('defense', this)">
-                            Defense / Intel
-                        </button>
-                        <button class="source-preset" data-preset="science" onclick="window.toggleSourcePreset('science', this)">
-                            Science
-                        </button>
-                        <button class="source-preset" data-preset="ai" onclick="window.toggleSourcePreset('ai', this)">
-                            AI Labs
-                        </button>
-                    </div>
-
-                    <div class="feed-form-sources" id="feedSources">
-                        <div class="feed-sources-empty">Select presets or add custom RSS feeds</div>
-                    </div>
-                </div>
-
-                <!-- Filters -->
-                <div class="feed-form-section">
-                    <div class="feed-form-section-title">Filters (Optional)</div>
-
-                    <div class="feed-form-field">
-                        <label class="feed-form-label">Include Keywords</label>
-                        <input
-                            type="text"
-                            class="feed-form-input"
-                            id="feedIncludeKeywords"
-                            placeholder="ai, machine learning, gpt (comma separated)"
-                        >
-                        <span class="feed-form-hint">Show items containing ANY of these</span>
-                    </div>
-
-                    <div class="feed-form-field">
-                        <label class="feed-form-label">Exclude Keywords</label>
-                        <input
-                            type="text"
-                            class="feed-form-input"
-                            id="feedExcludeKeywords"
-                            placeholder="crypto, nft, meme (comma separated)"
-                        >
-                        <span class="feed-form-hint">Hide items containing ANY of these</span>
-                    </div>
-
-                    <!-- Topics Filter -->
-                    <div class="feed-form-field">
-                        <label class="feed-form-label">Topics</label>
-                        <div id="feedTopicsContainer" class="filter-pills-container"></div>
-                        <span class="feed-form-hint">Filter by topic relevance (click to add)</span>
-                    </div>
-
-                    <!-- Entity Types Filter -->
-                    <div class="feed-form-field">
-                        <label class="feed-form-label">Entity Types</label>
-                        <div id="feedEntityTypesContainer" class="filter-checkboxes">
-                            <label><input type="checkbox" value="startup"> Startups</label>
-                            <label><input type="checkbox" value="enterprise"> Enterprises</label>
-                            <label><input type="checkbox" value="government"> Government</label>
-                            <label><input type="checkbox" value="media"> Media</label>
-                            <label><input type="checkbox" value="nonprofit"> Nonprofit</label>
-                        </div>
-                        <span class="feed-form-hint">Show only items mentioning these organization types</span>
-                    </div>
-
-                    <!-- Locations Filter -->
-                    <div class="feed-form-field feed-form-field-locations">
-                        <label class="feed-form-label">Locations</label>
-                        <input type="text" id="feedLocations" class="feed-form-input"
-                               placeholder="bay_area, nyc, europe (comma separated)">
-                        <div id="feedLocationSuggestions" class="autocomplete-suggestions"></div>
-                        <span class="feed-form-hint">Geographic regions (supports hierarchy: SF matches Bay Area)</span>
-                    </div>
-                </div>
-
-                <!-- Advanced Options -->
-                <details class="feed-form-advanced">
-                    <summary>Advanced Options</summary>
+                <!-- Step 1: Basic Info -->
+                <div class="feed-form-step" id="stepBasic">
                     <div class="feed-form-section">
                         <div class="feed-form-field">
-                            <label class="feed-form-label">Refresh Interval</label>
-                            <select class="feed-form-select" id="feedRefreshInterval">
-                                <option value="2">Every 2 minutes</option>
-                                <option value="5" selected>Every 5 minutes</option>
-                                <option value="15">Every 15 minutes</option>
-                                <option value="30">Every 30 minutes</option>
-                            </select>
+                            <label class="feed-form-label">Feed Name *</label>
+                            <input
+                                type="text"
+                                class="feed-form-input"
+                                id="feedName"
+                                placeholder="e.g., AI & Tech Disruption"
+                                maxlength="50"
+                            >
                         </div>
 
                         <div class="feed-form-field">
-                            <label class="feed-form-label">Display Density</label>
-                            <select class="feed-form-select" id="feedDensity">
-                                <option value="compact">Compact</option>
-                                <option value="normal" selected>Normal</option>
-                                <option value="expanded">Expanded</option>
-                            </select>
-                        </div>
-
-                        <div class="feed-form-field">
-                            <label class="feed-form-label">Max Age</label>
-                            <select class="feed-form-select" id="feedMaxAge">
-                                <option value="0" selected>No limit</option>
-                                <option value="4">Last 4 hours</option>
-                                <option value="12">Last 12 hours</option>
-                                <option value="24">Last 24 hours</option>
-                                <option value="48">Last 48 hours</option>
-                            </select>
-                        </div>
-
-                        <div class="feed-form-field">
-                            <label class="feed-form-label">Max Items</label>
-                            <select class="feed-form-select" id="feedMaxItems">
-                                <option value="20">20 items</option>
-                                <option value="50" selected>50 items</option>
-                                <option value="100">100 items</option>
-                            </select>
+                            <label class="feed-form-label">Color</label>
+                            <div class="feed-form-colors" id="feedColors"></div>
                         </div>
                     </div>
-                </details>
+
+                    <div class="feed-form-nav">
+                        <button type="button" class="feed-form-next" onclick="window.showFormStep('interview')">
+                            Next: Define What to Monitor
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Interview / Description -->
+                <div class="feed-form-step" id="stepInterview" style="display: none;">
+                    <div class="feed-form-section">
+                        <div class="interview-intro">
+                            <p>Tell me what news you want to see. I'll ask a few questions to understand your needs.</p>
+                        </div>
+
+                        <!-- Interview Chat -->
+                        <div class="interview-chat" id="interviewChat">
+                            <div class="interview-messages" id="interviewMessages">
+                                <!-- Messages rendered here -->
+                            </div>
+                            <div class="interview-input-area">
+                                <input
+                                    type="text"
+                                    class="interview-input"
+                                    id="interviewInput"
+                                    placeholder="Type your response..."
+                                    onkeydown="if(event.key==='Enter') window.sendInterviewResponse()"
+                                >
+                                <button class="interview-send" onclick="window.sendInterviewResponse()">Send</button>
+                            </div>
+                        </div>
+
+                        <!-- Generated Description (shown after interview) -->
+                        <div class="feed-form-field" id="descriptionField" style="display: none;">
+                            <label class="feed-form-label">Feed Description (AI Filter)</label>
+                            <textarea
+                                class="feed-form-textarea"
+                                id="feedDescription"
+                                rows="4"
+                                placeholder="Describe what news you want to see. AI will filter items based on this description."
+                            ></textarea>
+                            <span class="feed-form-hint">This description is used by AI to decide which articles match your feed</span>
+                        </div>
+
+                        <!-- Skip interview option -->
+                        <div class="interview-skip" id="interviewSkip">
+                            <button type="button" class="interview-skip-btn" onclick="window.skipInterview()">
+                                Skip interview, I'll write my own description
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="feed-form-nav">
+                        <button type="button" class="feed-form-back" onclick="window.showFormStep('basic')">Back</button>
+                        <button type="button" class="feed-form-next" onclick="window.showFormStep('sources')" id="toSourcesBtn" disabled>
+                            Next: Choose Sources
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Sources -->
+                <div class="feed-form-step" id="stepSources" style="display: none;">
+                    <div class="feed-form-section">
+                        <div class="feed-form-section-header">
+                            <span class="feed-form-section-title">Sources</span>
+                            <button class="feed-form-add-source" onclick="window.addCustomSource()">
+                                + Add Custom RSS
+                            </button>
+                        </div>
+
+                        <div class="feed-form-presets">
+                            <button class="source-preset" data-preset="tech" onclick="window.toggleSourcePreset('tech', this)">
+                                Tech / AI
+                            </button>
+                            <button class="source-preset" data-preset="world" onclick="window.toggleSourcePreset('world', this)">
+                                World News
+                            </button>
+                            <button class="source-preset" data-preset="finance" onclick="window.toggleSourcePreset('finance', this)">
+                                Finance
+                            </button>
+                            <button class="source-preset" data-preset="defense" onclick="window.toggleSourcePreset('defense', this)">
+                                Defense / Intel
+                            </button>
+                            <button class="source-preset" data-preset="science" onclick="window.toggleSourcePreset('science', this)">
+                                Science
+                            </button>
+                            <button class="source-preset" data-preset="ai" onclick="window.toggleSourcePreset('ai', this)">
+                                AI Labs
+                            </button>
+                        </div>
+
+                        <div class="feed-form-sources" id="feedSources">
+                            <div class="feed-sources-empty">Select presets or add custom RSS feeds</div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Options -->
+                    <details class="feed-form-advanced">
+                        <summary>Advanced Options</summary>
+                        <div class="feed-form-section">
+                            <div class="feed-form-field">
+                                <label class="feed-form-label">Refresh Interval</label>
+                                <select class="feed-form-select" id="feedRefreshInterval">
+                                    <option value="2">Every 2 minutes</option>
+                                    <option value="5" selected>Every 5 minutes</option>
+                                    <option value="15">Every 15 minutes</option>
+                                    <option value="30">Every 30 minutes</option>
+                                </select>
+                            </div>
+
+                            <div class="feed-form-field">
+                                <label class="feed-form-label">Display Density</label>
+                                <select class="feed-form-select" id="feedDensity">
+                                    <option value="compact">Compact</option>
+                                    <option value="normal" selected>Normal</option>
+                                    <option value="expanded">Expanded</option>
+                                </select>
+                            </div>
+
+                            <div class="feed-form-field">
+                                <label class="feed-form-label">Max Age</label>
+                                <select class="feed-form-select" id="feedMaxAge">
+                                    <option value="0" selected>No limit</option>
+                                    <option value="4">Last 4 hours</option>
+                                    <option value="12">Last 12 hours</option>
+                                    <option value="24">Last 24 hours</option>
+                                    <option value="48">Last 48 hours</option>
+                                </select>
+                            </div>
+
+                            <div class="feed-form-field">
+                                <label class="feed-form-label">Max Items</label>
+                                <select class="feed-form-select" id="feedMaxItems">
+                                    <option value="20">20 items</option>
+                                    <option value="50" selected>50 items</option>
+                                    <option value="100">100 items</option>
+                                </select>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="feed-form-nav">
+                        <button type="button" class="feed-form-back" onclick="window.showFormStep('interview')">Back</button>
+                    </div>
+                </div>
             </div>
 
             <div class="feed-form-footer">
